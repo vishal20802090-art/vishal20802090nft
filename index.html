@@ -11,27 +11,29 @@
   <style>
     :root {
       --bg-image: none;
-      --page-bg: #ffffff;
-      --surface-bg: #ffffff;
-      --box-bg: #f8f9fa;
-      --text-primary: #1f2937;
-      --text-muted: #6b7280;
-      --accent-main: #c88d86;
-      --accent-strong: #9b5c55;
-      --border-soft: #e5e7eb;
+      --page-bg: #FAF6F6;
+      --surface-bg: #FFFFFF;
+      --box-bg: #FCF8F8;
+      --text-primary: #1E1718;
+      --text-muted: #6E5D5F;
+      --accent-main: #D5AEB2;
+      --accent-light: #ECD5D8;
+      --accent-strong: #C09398;
+      --border-soft: #E5C8CC;
       --body-font: 'Poppins', sans-serif;
       --heading-font: 'Poppins', sans-serif;
     }
 
     body.theme-light_rose {
-      --page-bg: #ffffff;
-      --surface-bg: #ffffff;
-      --box-bg: #f9fafb;
-      --text-primary: #1f2937;
-      --text-muted: #6b7280;
-      --accent-main: #c88d86;
-      --accent-strong: #9b5c55;
-      --border-soft: #e5e7eb;
+      --page-bg: #FAF6F6;
+      --surface-bg: #FFFFFF;
+      --box-bg: #FCF8F8;
+      --text-primary: #1E1718;
+      --text-muted: #6E5D5F;
+      --accent-main: #D5AEB2;
+      --accent-light: #ECD5D8;
+      --accent-strong: #C09398;
+      --border-soft: #E5C8CC;
     }
 
     body.theme-dark_gold {
@@ -41,6 +43,7 @@
       --text-primary: #f4f4f5;
       --text-muted: #a1a1aa;
       --accent-main: #d4af37;
+      --accent-light: #f3dc8d;
       --accent-strong: #b48524;
       --border-soft: rgba(212, 175, 55, 0.35);
     }
@@ -52,6 +55,7 @@
       --text-primary: #fffbeb;
       --text-muted: #fde68a;
       --accent-main: #d4af37;
+      --accent-light: #fce596;
       --accent-strong: #b38728;
       --border-soft: rgba(212, 175, 55, 0.38);
     }
@@ -73,7 +77,7 @@
     .smart-surface {
       background: var(--surface-bg);
       border: 1.5px solid var(--border-soft);
-      box-shadow: 0 18px 42px rgba(15, 23, 42, 0.12);
+      box-shadow: 0 14px 36px rgba(192, 147, 152, 0.18);
       position: relative;
       overflow: hidden;
     }
@@ -89,18 +93,40 @@
     }
 
     .accent-badge {
-      background-color: color-mix(in srgb, var(--accent-main) 18%, transparent);
-      color: var(--accent-strong);
-      border: 1px solid color-mix(in srgb, var(--accent-main) 45%, transparent);
+      background: linear-gradient(135deg, var(--accent-light), var(--accent-main));
+      color: var(--text-primary);
+      border: 1px solid var(--accent-strong);
     }
 
+    /* Rose Gold Metallic Button Style (No Extra Colors) */
     .accent-btn {
-      background-color: var(--accent-main);
-      color: #ffffff;
+      background: linear-gradient(135deg, var(--accent-light) 0%, var(--accent-main) 50%, #E5C7CA 100%);
+      color: var(--text-primary);
+      border: 1px solid var(--accent-strong);
+      box-shadow: 0 3px 10px rgba(192, 147, 152, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.7);
       transition: all 0.2s ease;
     }
-    .accent-btn:hover { background-color: var(--accent-strong); }
+    .accent-btn:hover {
+      background: linear-gradient(135deg, #E2C2C5 0%, var(--accent-strong) 50%, var(--accent-main) 100%);
+    }
     .accent-btn:active { transform: scale(0.98); }
+
+    /* Rose Gold Star & Pill Accents */
+    .rg-star-btn {
+      color: var(--accent-main);
+      text-shadow: 0 1px 3px rgba(192, 147, 152, 0.35);
+      transition: transform 0.18s ease, color 0.18s ease;
+    }
+    .rg-star-btn:hover {
+      color: var(--accent-strong);
+      transform: scale(1.14);
+    }
+
+    .rg-status-pill {
+      background: linear-gradient(135deg, var(--accent-light), var(--accent-main));
+      color: var(--text-primary);
+      border: 1px solid var(--accent-strong);
+    }
 
     .muted-text { color: var(--text-muted); }
 
@@ -110,18 +136,19 @@
       left: 0;
       right: 0;
       z-index: 50;
-      background-color: var(--accent-strong);
-      color: #ffffff;
+      background: linear-gradient(90deg, var(--accent-main), var(--accent-strong));
+      color: var(--text-primary);
       font-size: 11px;
-      font-weight: 600;
+      font-weight: 700;
       padding: 6px 10px;
       text-align: center;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+      border-bottom: 1px solid var(--border-soft);
+      box-shadow: 0 4px 12px rgba(192, 147, 152, 0.2);
     }
 
     @keyframes spin-glow { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
     .glow-spinner {
-      border: 3px solid rgba(155, 92, 85, 0.2);
+      border: 3px solid var(--accent-light);
       border-top: 3px solid var(--accent-strong);
       animation: spin-glow 0.9s linear infinite;
     }
@@ -211,9 +238,9 @@
         wonCouponLabel: "Jeeta hua Coupon / Offer:",
         openNow: "OPEN NOW",
         closedNow: "CLOSED",
-        waBtn: "Chat on WhatsApp",
-        inqBtn: "Book Appointment / Inquiry",
-        vcardBtn: "Save Shop Contact",
+        waBtn: "WhatsApp",
+        inqBtn: "Inquiry Form",
+        vcardBtn: "vCard",
         inqTitle: "Apna naam aur kaam likhein (seedhe WhatsApp par jayega):",
         inqName: "Aapka Naam",
         inqNote: "Kis kaam / service ke liye sampark karna hai?",
@@ -237,9 +264,9 @@
         wonCouponLabel: "जीता हुआ कूपन / ऑफ़र:",
         openNow: "OPEN NOW",
         closedNow: "CLOSED",
-        waBtn: "Chat on WhatsApp",
-        inqBtn: "Book Appointment / Inquiry",
-        vcardBtn: "Save Shop Contact",
+        waBtn: "WhatsApp",
+        inqBtn: "Inquiry Form",
+        vcardBtn: "vCard",
         inqTitle: "अपना नाम व काम लिखें (सीधे WhatsApp पर जाएगा):",
         inqName: "आपका नाम",
         inqNote: "किस काम/सर्विस के लिए संपर्क करना है?",
@@ -263,9 +290,9 @@
         wonCouponLabel: "Won Coupon / Reward:",
         openNow: "OPEN NOW",
         closedNow: "CLOSED",
-        waBtn: "Chat on WhatsApp",
-        inqBtn: "Book Appointment / Inquiry",
-        vcardBtn: "Save Shop Contact",
+        waBtn: "WhatsApp",
+        inqBtn: "Inquiry Form",
+        vcardBtn: "vCard",
         inqTitle: "Book Appointment / Inquiry:",
         inqName: "Your Name",
         inqNote: "Service / Requirement",
@@ -289,9 +316,9 @@
         wonCouponLabel: "حاصل شدہ کوپن:",
         openNow: "OPEN NOW",
         closedNow: "CLOSED",
-        waBtn: "Chat on WhatsApp",
-        inqBtn: "Book Appointment / Inquiry",
-        vcardBtn: "Save Shop Contact",
+        waBtn: "WhatsApp",
+        inqBtn: "Inquiry Form",
+        vcardBtn: "vCard",
         inqTitle: "نام اور ضرورت لکھیں:",
         inqName: "آپ کا نام",
         inqNote: "کام یا سروس کی تفصیل",
@@ -315,9 +342,9 @@
         wonCouponLabel: "ਜਿੱਤਿਆ ਕੂਪਨ:",
         openNow: "OPEN NOW",
         closedNow: "CLOSED",
-        waBtn: "Chat on WhatsApp",
-        inqBtn: "Book Appointment / Inquiry",
-        vcardBtn: "Save Shop Contact",
+        waBtn: "WhatsApp",
+        inqBtn: "Inquiry Form",
+        vcardBtn: "vCard",
         inqTitle: "ਆਪਣਾ ਨਾਮ ਅਤੇ ਕੰਮ ਲਿਖੋ:",
         inqName: "ਤੁਹਾਡਾ ਨਾਮ",
         inqNote: "ਕੰਮ / ਸੇਵਾ ਦੀ ਜਾਣਕਾਰੀ",
@@ -326,12 +353,12 @@
     };
 
     const LINK_STYLES = {
-      auto: { label: "Auto", css: "" },
-      accent: { label: "Accent", css: "accent-btn" },
-      emerald: { label: "Emerald", css: "bg-emerald-700 hover:bg-emerald-800 text-white" },
-      rose: { label: "Rose", css: "bg-rose-700 hover:bg-rose-800 text-white" },
-      blue: { label: "Blue", css: "bg-blue-700 hover:bg-blue-800 text-white" },
-      slate: { label: "Charcoal", css: "bg-gray-800 hover:bg-gray-900 text-white" }
+      auto: { label: "Rose Gold", css: "accent-btn" },
+      accent: { label: "Rose Gold", css: "accent-btn" },
+      emerald: { label: "Soft Rose", css: "accent-btn" },
+      rose: { label: "Deep Rose", css: "accent-btn" },
+      blue: { label: "Blush Gold", css: "accent-btn" },
+      slate: { label: "Charcoal Rose", css: "smart-box font-bold" }
     };
 
     function computeExpiryFromYMD(years = 0, months = 0, days = 0) {
@@ -444,14 +471,14 @@
       const initial = (card.shop_name || "S").charAt(0).toUpperCase();
       if (card.logo_url && card.logo_url.trim()) {
         return `
-          <div class="w-16 h-16 rounded-full overflow-hidden mx-auto border-2 accent-badge flex items-center justify-center shadow-sm">
+          <div class="w-20 h-20 rounded-full overflow-hidden mx-auto border-2 accent-badge flex items-center justify-center shadow-sm">
             <img src="${card.logo_url.trim()}" alt="${card.shop_name || 'Logo'}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" class="w-full h-full object-cover" />
             <div style="display:none;" class="w-full h-full accent-btn items-center justify-center text-2xl font-extrabold">${initial}</div>
           </div>
         `;
       }
       return `
-        <div class="w-16 h-16 accent-btn rounded-full flex items-center justify-center mx-auto text-2xl font-extrabold shadow-sm">
+        <div class="w-20 h-20 accent-btn rounded-full flex items-center justify-center mx-auto text-2xl font-extrabold shadow-sm">
           ${initial}
         </div>
       `;
@@ -461,37 +488,33 @@
       const line = (rawUrl || "").trim();
       const lower = line.toLowerCase();
       let href = line;
-      let icon = "🌐";
+      let icon = "🔗";
       let defaultLabel = "Visit Website";
       let btnClass = "accent-btn";
 
       if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(line) || lower.startsWith("mailto:")) {
         href = `mailto:${line.replace(/^mailto:/i, "")}`;
         icon = "✉️"; defaultLabel = "Send Email";
-        btnClass = "bg-gray-800 hover:bg-gray-900 text-white";
+        btnClass = "accent-btn";
       } else if (!lower.startsWith("http") && !lower.includes("wa.me") && /^[\d\s+\-()]{10,15}$/.test(line)) {
         const digits = line.replace(/\D/g, "").slice(-10);
         href = `tel:+91${digits}`;
-        icon = "📞"; defaultLabel = "Call Now";
+        icon = "📞"; defaultLabel = "Call";
         btnClass = "accent-btn";
       } else {
         if (!/^https?:\/\//i.test(href)) href = "https://" + href;
         if (lower.includes("instagram.com") || lower.includes("instagr.am")) {
           icon = "📸"; defaultLabel = "Instagram";
-          btnClass = "bg-rose-700 hover:bg-rose-800 text-white";
         } else if (lower.includes("facebook.com") || lower.includes("fb.com") || lower.includes("fb.me")) {
           icon = "📘"; defaultLabel = "Facebook";
-          btnClass = "bg-blue-700 hover:bg-blue-800 text-white";
         } else if (lower.includes("youtube.com") || lower.includes("youtu.be")) {
           icon = "▶️"; defaultLabel = "YouTube";
-          btnClass = "bg-red-700 hover:bg-red-800 text-white";
         } else if (lower.includes("wa.me") || lower.includes("whatsapp.com")) {
           icon = "💬"; defaultLabel = "WhatsApp";
-          btnClass = "bg-emerald-700 hover:bg-emerald-800 text-white";
         } else if (lower.includes("maps.google") || lower.includes("goo.gl/maps") || lower.includes("maps.app.goo.gl")) {
           icon = "📍"; defaultLabel = "Location";
-          btnClass = "bg-teal-700 hover:bg-teal-800 text-white";
         }
+        btnClass = "accent-btn";
       }
 
       if (styleKey && styleKey !== "auto" && LINK_STYLES[styleKey] && LINK_STYLES[styleKey].css) {
@@ -537,7 +560,7 @@
           <div class="flex items-center gap-1.5">
             <span class="link-preview-icon text-base w-6 text-center shrink-0">🔗</span>
             <input type="text" class="link-name-input flex-1 min-w-0 p-2 rounded-lg smart-box text-xs" placeholder="Button ka naam (jaise: Instagram)" value="${nameVal.replace(/"/g, '&quot;')}" />
-            <button type="button" class="remove-row-btn text-red-600 px-1.5 font-bold text-sm shrink-0">✕</button>
+            <button type="button" class="remove-row-btn px-1.5 font-bold text-sm shrink-0">✕</button>
           </div>
           <div class="flex items-center gap-1.5">
             <input type="text" class="link-url-input flex-1 min-w-0 p-2 rounded-lg smart-box text-xs" placeholder="Link, number ya email paste karein" value="${urlVal.replace(/"/g, '&quot;')}" />
@@ -616,7 +639,7 @@
           <input type="text" class="prize-label flex-1 min-w-0 p-1.5 rounded smart-box text-xs" placeholder="Inaam (jaise: 10% Off)" value="${labelVal.replace(/"/g, '&quot;')}" />
           <input type="number" min="1" max="100" class="prize-weight w-12 shrink-0 p-1.5 rounded smart-box text-xs text-center font-semibold" placeholder="%" value="${weightVal}" />
           <span class="text-[10px] muted-text shrink-0">%</span>
-          <button type="button" class="del-prize text-red-600 px-1 font-bold text-xs shrink-0">✕</button>
+          <button type="button" class="del-prize px-1 font-bold text-xs shrink-0">✕</button>
         `;
         row.querySelector(".del-prize").onclick = () => row.remove();
         listEl.appendChild(row);
@@ -668,7 +691,7 @@
       }
       if (card.whatsapp && card.show_wa_btn !== false) {
         const cleanWa = card.whatsapp.replace(/\D/g, "").slice(-10);
-        actionButtons.push(`<a href="https://wa.me/91${cleanWa}?text=Hello%20${encodeURIComponent(card.shop_name)}" target="_blank" class="block w-full text-center bg-emerald-700 hover:bg-emerald-800 text-white py-2.5 rounded-xl font-semibold text-sm">${t.waBtn}</a>`);
+        actionButtons.push(`<a href="https://wa.me/91${cleanWa}?text=Hello%20${encodeURIComponent(card.shop_name)}" target="_blank" class="block w-full text-center accent-btn py-2.5 rounded-xl font-semibold text-sm">💬 ${t.waBtn}</a>`);
       }
       if (card.smart_links) {
         card.smart_links.split("\n").forEach(line => {
@@ -677,10 +700,10 @@
         });
       }
       if (card.show_inquiry_btn) {
-        actionButtons.push(`<button onclick="toggleInquiryBox()" class="block w-full text-center smart-box py-2.5 rounded-xl font-semibold text-sm">${t.inqBtn}</button>`);
+        actionButtons.push(`<button onclick="toggleInquiryBox()" class="block w-full text-center accent-btn py-2.5 rounded-xl font-semibold text-sm">${t.inqBtn}</button>`);
       }
       if (card.show_vcard_btn !== false && card.whatsapp) {
-        actionButtons.push(`<button onclick="downloadVCard()" class="block w-full text-center smart-box py-2.5 rounded-xl font-semibold text-sm">${t.vcardBtn}</button>`);
+        actionButtons.push(`<button onclick="downloadVCard()" class="block w-full text-center accent-btn py-2.5 rounded-xl font-semibold text-sm">${t.vcardBtn}</button>`);
       }
       return actionButtons;
     }
@@ -695,7 +718,7 @@
         const wheelItems = items.slice(0, 6);
         const segCount = wheelItems.length;
         const sliceDeg = 360 / segCount;
-        const colors = ["#9b5c55", "#374151", "#047857", "#b45309", "#1d4ed8", "#6d28d9"];
+        const colors = ["#EBD3D5", "#D5AEB2", "#C09398", "#E3C2C5", "#CCA0A5", "#DFBEC1"];
 
         let gradientParts = [];
         let labelsHtml = "";
@@ -705,7 +728,7 @@
           gradientParts.push(`${colors[idx % colors.length]} ${start}deg ${end}deg`);
           const midAngle = start + sliceDeg / 2;
           labelsHtml += `
-            <div style="position:absolute; top:50%; left:50%; width:46%; transform-origin:0% 50%; transform:rotate(${midAngle - 90}deg); text-align:right; padding-right:8px;" class="text-[10px] font-bold text-white truncate pointer-events-none">
+            <div style="position:absolute; top:50%; left:50%; width:46%; transform-origin:0% 50%; transform:rotate(${midAngle - 90}deg); text-align:right; padding-right:8px;" class="text-[10px] font-bold text-[#1E1718] truncate pointer-events-none">
               ${item.label}
             </div>
           `;
@@ -715,8 +738,8 @@
           <div class="mt-3 p-3 rounded-2xl smart-box text-center">
             <span class="text-[10px] uppercase tracking-wider accent-badge px-2.5 py-0.5 rounded-full font-bold">Spin Wheel Reward</span>
             <div class="relative w-44 h-44 mx-auto my-2.5">
-              <div class="absolute -top-2.5 left-1/2 -translate-x-1/2 z-20 text-lg">▼</div>
-              <div id="royalWheel" style="background: conic-gradient(${gradientParts.join(", ")}); transition: transform 3.2s cubic-bezier(0.17, 0.89, 0.32, 1.05);" class="w-full h-full rounded-full border-4 border-gray-300 shadow-md relative overflow-hidden">
+              <div class="absolute -top-2.5 left-1/2 -translate-x-1/2 z-20 text-lg brand-heading">▼</div>
+              <div id="royalWheel" style="background: conic-gradient(${gradientParts.join(", ")}); transition: transform 3.2s cubic-bezier(0.17, 0.89, 0.32, 1.05);" class="w-full h-full rounded-full border-4 border-[#C09398] shadow-md relative overflow-hidden">
                 ${labelsHtml}
               </div>
               <button id="spinBtn" onclick="spinNow()" class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-10 w-12 h-12 rounded-full accent-btn font-extrabold text-xs border-2 border-white shadow">
@@ -751,7 +774,7 @@
         container.innerHTML = `
           <div class="mt-3 p-3 rounded-2xl smart-box text-center">
             <span class="text-[10px] uppercase tracking-wider accent-badge px-2.5 py-0.5 rounded-full font-bold">Scratch Card Reward</span>
-            <div class="relative w-full h-24 mt-2 rounded-xl overflow-hidden border flex items-center justify-center">
+            <div class="relative w-full h-24 mt-2 rounded-xl overflow-hidden border border-[#C09398] flex items-center justify-center">
               <div class="text-center px-3">
                 <p class="text-[11px] muted-text">Aapka inaam:</p>
                 <p class="text-lg font-extrabold brand-heading">${chosenPrize}</p>
@@ -770,11 +793,15 @@
         canvas.width = canvas.offsetWidth || 280;
         canvas.height = canvas.offsetHeight || 96;
 
-        ctx.fillStyle = "#c88d86";
+        const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+        grad.addColorStop(0, "#ECD5D8");
+        grad.addColorStop(0.5, "#D5AEB2");
+        grad.addColorStop(1, "#C09398");
+        ctx.fillStyle = grad;
         ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-        ctx.fillStyle = "#ffffff";
-        ctx.font = "bold 13px sans-serif";
+        ctx.fillStyle = "#1E1718";
+        ctx.font = "bold 13px Poppins, sans-serif";
         ctx.textAlign = "center";
         ctx.fillText("SCRATCH HERE", canvas.width / 2, canvas.height / 2 + 4);
 
@@ -895,7 +922,7 @@
             <div>
               <label class="font-medium">Theme Preset</label>
               <select id="theme_preset" class="w-full mt-1 p-2.5 rounded-xl smart-box">
-                <option value="light_rose" selected>Energetic Light (Default)</option>
+                <option value="light_rose" selected>Pure Rose Gold (Default)</option>
                 <option value="dark_gold">Modern Dark</option>
                 <option value="royal_maroon">Royal Maroon</option>
               </select>
@@ -1002,7 +1029,7 @@
           <p class="text-xs font-bold mb-1">${t.privTitle}</p>
           <p class="text-xs muted-text mb-2">${t.privDesc}</p>
           <textarea id="feedbackText" rows="3" placeholder="${t.privPlaceholder}" class="w-full p-2.5 text-sm rounded-xl smart-box"></textarea>
-          <button onclick="submitLockedComplaint()" class="w-full bg-emerald-700 text-white font-bold py-2.5 rounded-xl mt-2.5 text-sm">${t.privBtn}</button>
+          <button onclick="submitLockedComplaint()" class="w-full accent-btn font-bold py-2.5 rounded-xl mt-2.5 text-sm">${t.privBtn}</button>
         </div>
 
         <div id="lowThankYouBox" class="${alreadySent ? '' : 'hidden'} mt-4 smart-box rounded-2xl p-5 text-center">
@@ -1056,7 +1083,7 @@
 
         ${actionButtons.length > 0 ? `<div class="mt-4 space-y-2">${actionButtons.join("")}</div>` : ""}
 
-        <div class="mt-5 pt-3 border-t flex justify-between items-center text-[10px] muted-text">
+        <div class="mt-5 pt-3 border-t border-[var(--border-soft)] flex justify-between items-center text-[10px] muted-text">
           <span>ROYAL VIP SMART TAP</span>
           <button onclick="openOwnerStats()" class="font-semibold hover:underline">Owner Stats 🔒</button>
         </div>
@@ -1096,7 +1123,7 @@
       app.innerHTML = `
         <div class="flex justify-between items-center mb-2">
           ${card.show_open_badge ? `
-            <span class="text-[10px] px-2.5 py-0.5 rounded-full font-bold ${card.is_shop_open !== false ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'}">
+            <span class="text-[10px] px-2.5 py-0.5 rounded-full font-bold rg-status-pill">
               ${card.is_shop_open !== false ? t.openNow : t.closedNow}
             </span>
           ` : `<span></span>`}
@@ -1140,7 +1167,7 @@
 
         ${actionButtons.length > 0 ? `<div class="mt-4 space-y-2" id="socialBox">${actionButtons.join("")}</div>` : ""}
 
-        <div class="mt-5 pt-3 border-t flex justify-between items-center text-[10px] muted-text">
+        <div class="mt-5 pt-3 border-t border-[var(--border-soft)] flex justify-between items-center text-[10px] muted-text">
           <span>ROYAL VIP SMART TAP</span>
           <button onclick="openOwnerStats()" class="font-semibold hover:underline">Owner Stats 🔒</button>
         </div>
@@ -1207,7 +1234,7 @@
       app.innerHTML = `
         <div class="flex justify-between items-center mb-2">
           ${card.show_open_badge ? `
-            <span class="text-[10px] px-2.5 py-0.5 rounded-full font-bold ${card.is_shop_open !== false ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'}">
+            <span class="text-[10px] px-2.5 py-0.5 rounded-full font-bold rg-status-pill">
               ${card.is_shop_open !== false ? t.openNow : t.closedNow}
             </span>
           ` : `<span></span>`}
@@ -1237,11 +1264,11 @@
           <div id="starBox" class="mt-4 smart-box rounded-2xl p-4 text-center">
             <p class="text-sm font-semibold mb-3">${t.ratePrompt}</p>
             <div class="flex justify-center gap-2 text-3xl">
-              <button onclick="handleStar(1)" class="hover:scale-110 transition">⭐</button>
-              <button onclick="handleStar(2)" class="hover:scale-110 transition">⭐</button>
-              <button onclick="handleStar(3)" class="hover:scale-110 transition">⭐</button>
-              <button onclick="handleStar(4)" class="hover:scale-110 transition">⭐</button>
-              <button onclick="handleStar(5)" class="hover:scale-110 transition">⭐</button>
+              <button onclick="handleStar(1)" class="rg-star-btn">★</button>
+              <button onclick="handleStar(2)" class="rg-star-btn">★</button>
+              <button onclick="handleStar(3)" class="rg-star-btn">★</button>
+              <button onclick="handleStar(4)" class="rg-star-btn">★</button>
+              <button onclick="handleStar(5)" class="rg-star-btn">★</button>
             </div>
             <p class="text-[10px] muted-text mt-2.5">${t.rateHint}</p>
           </div>
@@ -1268,7 +1295,7 @@
 
         ${actionButtons.length > 0 ? `<div class="mt-4 space-y-2" id="socialBox">${actionButtons.join("")}</div>` : ""}
 
-        <div class="mt-5 pt-3 border-t flex justify-between items-center text-[10px] muted-text">
+        <div class="mt-5 pt-3 border-t border-[var(--border-soft)] flex justify-between items-center text-[10px] muted-text">
           <span>ROYAL VIP SMART TAP</span>
           <button onclick="openOwnerStats()" class="font-semibold hover:underline">Owner Stats 🔒</button>
         </div>
@@ -1368,8 +1395,8 @@
             <b class="text-xl mt-0.5 block">${card.total_taps || 0}</b>
           </div>
           <div class="smart-box p-2.5 rounded-2xl">
-            <span class="text-[10px] text-emerald-700 block">5⭐ Google</span>
-            <b class="text-xl text-emerald-700 mt-0.5 block">${card.google_clicks || 0}</b>
+            <span class="text-[10px] brand-heading block">5★ Google</span>
+            <b class="text-xl brand-heading mt-0.5 block">${card.google_clicks || 0}</b>
           </div>
           <div class="smart-box p-2.5 rounded-2xl">
             <span class="text-[10px] muted-text block">Blocked 1-3⭐</span>
@@ -1379,7 +1406,7 @@
 
         <div class="space-y-2 text-xs">
           ${card.owner_can_toggle_open !== false ? `
-            <button onclick="ownerToggleOpen()" class="w-full py-2.5 rounded-xl font-bold ${card.is_shop_open !== false ? 'bg-emerald-700 text-white' : 'bg-red-700 text-white'}">
+            <button onclick="ownerToggleOpen()" class="w-full py-2.5 rounded-xl font-bold ${card.is_shop_open !== false ? 'accent-btn' : 'smart-box'}">
               ${card.is_shop_open !== false ? 'Shop is OPEN (Tap to Close)' : 'Shop is CLOSED (Tap to Open)'}
             </button>
           ` : ""}
@@ -1391,7 +1418,7 @@
           ` : ""}
 
           ${card.owner_can_toggle_reward ? `
-            <button onclick="ownerToggleReward()" class="w-full py-2.5 rounded-xl font-bold ${isRewardOn ? 'bg-indigo-700 text-white' : 'smart-box'}">
+            <button onclick="ownerToggleReward()" class="w-full py-2.5 rounded-xl font-bold ${isRewardOn ? 'accent-btn' : 'smart-box'}">
               Spin / Reward: ${isRewardOn ? 'ON (Tap to Turn OFF)' : 'OFF (Tap to Turn ON)'}
             </button>
           ` : ""}
@@ -1448,7 +1475,7 @@
     function renderExpiredScreen(card) {
       app.innerHTML = `
         <div class="text-center py-4">
-          <div class="text-4xl mb-2">⏳</div>
+          <div class="text-4xl mb-2 brand-heading">⏳</div>
           <h2 class="text-xl font-bold brand-heading">Plan Expired</h2>
           <p class="text-sm muted-text mt-2"><b>${card.shop_name}</b> (${card.card_id}) ki validity khatam ho chuki hai.</p>
           <a href="https://wa.me/91${YOUR_UPI_PHONE}?text=Renew%20Card%20${card.card_id}" target="_blank" class="block w-full accent-btn font-bold py-3 rounded-xl mt-4 text-sm text-center">
@@ -1516,23 +1543,23 @@
           <div class="smart-box p-3 rounded-xl">
             <div class="flex justify-between items-center font-bold text-sm">
               <span>${c.card_id} — ${c.shop_name || "Unused"}</span>
-              <span class="${c.status === 'active' ? 'text-emerald-700' : 'text-red-600'} text-xs font-extrabold">${c.status.toUpperCase()}</span>
+              <span class="rg-status-pill text-[10px] px-2 py-0.5 rounded-full font-extrabold">${c.status.toUpperCase()}</span>
             </div>
 
             <div class="grid grid-cols-3 gap-1 smart-box p-2 rounded-lg mt-2 text-center">
               <div><span class="muted-text block text-[10px]">Taps</span><b class="text-sm">${c.total_taps || 0}</b></div>
-              <div><span class="text-emerald-700 block text-[10px]">5⭐ Google</span><b class="text-emerald-700 text-sm">${c.google_clicks || 0}</b></div>
+              <div><span class="brand-heading block text-[10px]">5⭐ Google</span><b class="brand-heading text-sm">${c.google_clicks || 0}</b></div>
               <div><span class="muted-text block text-[10px]">Blocked</span><b class="text-sm">${c.blocked_reviews || 0}</b></div>
             </div>
 
             <div class="grid grid-cols-3 gap-1.5 mt-2 text-[10px] font-bold">
-              <button onclick="toggleCardStatus('${c.card_id}', '${c.status}')" class="py-1.5 px-1 rounded-lg ${c.status === 'active' ? 'bg-emerald-700 text-white' : 'bg-red-700 text-white'}">
+              <button onclick="toggleCardStatus('${c.card_id}', '${c.status}')" class="py-1.5 px-1 rounded-lg ${c.status === 'active' ? 'accent-btn' : 'smart-box'}">
                 Card: ${c.status === 'active' ? 'ACTIVE' : 'INACTIVE'}
               </button>
               <button onclick="quickToggleOffer('${c.card_id}', ${offerOn})" class="py-1.5 px-1 rounded-lg ${offerOn ? 'accent-btn' : 'smart-box'}">
                 Offer: ${offerOn ? 'ON' : 'OFF'}
               </button>
-              <button onclick="quickToggleReward('${c.card_id}', '${rewardModeNow}')" class="py-1.5 px-1 rounded-lg ${rewardOn ? 'bg-indigo-700 text-white' : 'smart-box'}">
+              <button onclick="quickToggleReward('${c.card_id}', '${rewardModeNow}')" class="py-1.5 px-1 rounded-lg ${rewardOn ? 'accent-btn' : 'smart-box'}">
                 Reward: ${rewardOn ? rewardModeNow.toUpperCase() : 'OFF'}
               </button>
             </div>
@@ -1540,20 +1567,20 @@
             <p class="muted-text mt-1.5 break-all">Link: ${baseUrl}?id=${c.card_id}</p>
             ${c.expires_at ? `<p class="muted-text mt-0.5">PIN: <b>${c.owner_pin || '1111'}</b> | Valid: <b>${new Date(c.expires_at).toLocaleDateString()}</b></p>` : ""}
 
-            <div class="flex gap-1.5 mt-2 pt-2 border-t">
-              <button onclick="openCardScreen('${c.card_id}', 'plan')" class="flex-1 bg-gray-800 text-white px-2 py-1.5 rounded font-semibold">1. Plan & Info</button>
+            <div class="flex gap-1.5 mt-2 pt-2 border-t border-[var(--border-soft)]">
+              <button onclick="openCardScreen('${c.card_id}', 'plan')" class="flex-1 smart-box px-2 py-1.5 rounded font-semibold">1. Plan & Info</button>
               <button onclick="openCardScreen('${c.card_id}', 'design')" class="flex-1 accent-btn px-2 py-1.5 rounded font-semibold">2. Timers & ON/OFF</button>
-              <button onclick="openCardScreen('${c.card_id}', 'owner')" class="flex-1 bg-emerald-700 text-white px-2 py-1.5 rounded font-semibold">3. Owner Access</button>
+              <button onclick="openCardScreen('${c.card_id}', 'owner')" class="flex-1 smart-box px-2 py-1.5 rounded font-semibold">3. Owner Access</button>
             </div>
           </div>
         `;}).join("") || emptyMsg;
       }
 
       app.innerHTML = `
-        <div class="flex justify-between items-center mb-2.5 pb-2 border-b">
+        <div class="flex justify-between items-center mb-2.5 pb-2 border-b border-[var(--border-soft)]">
           <h2 class="text-sm font-bold brand-heading">Master Control (${window.allCardsCache.length})</h2>
           <div class="flex gap-1.5">
-            <button onclick="openBroadcastEditor()" class="bg-gray-800 text-white text-[10px] px-2.5 py-1.5 rounded-lg font-bold">Top Strip</button>
+            <button onclick="openBroadcastEditor()" class="smart-box text-[10px] px-2.5 py-1.5 rounded-lg font-bold">Top Strip</button>
             <button onclick="createNewCard()" class="accent-btn text-[10px] px-2.5 py-1.5 rounded-lg font-bold">+ New Card</button>
           </div>
         </div>
@@ -1589,7 +1616,7 @@
             <input id="b_text" value="${curSettings.global_banner || ""}" placeholder="Banner message likhein..." class="w-full p-2.5 rounded-xl smart-box" />
             <div class="flex gap-2">
               <button onclick="saveBroadcast()" class="flex-1 accent-btn py-2.5 rounded-xl font-bold">Save</button>
-              <button onclick="clearBroadcast()" class="bg-red-700 text-white px-3 py-2.5 rounded-xl font-bold">Remove</button>
+              <button onclick="clearBroadcast()" class="smart-box px-3 py-2.5 rounded-xl font-bold">Remove</button>
               <button onclick="renderAdminPanel()" class="smart-box px-3 py-2.5 rounded-xl">Back</button>
             </div>
           </div>
@@ -1726,7 +1753,7 @@
                 <div>
                   <label class="font-medium">Theme Preset</label>
                   <select id="d_theme" class="w-full mt-1 p-2 rounded-lg smart-box">
-                    <option value="light_rose" ${(c.theme_preset || 'light_rose') === 'light_rose' ? 'selected' : ''}>Energetic Light (Default)</option>
+                    <option value="light_rose" ${(c.theme_preset || 'light_rose') === 'light_rose' ? 'selected' : ''}>Pure Rose Gold (Default)</option>
                     <option value="dark_gold" ${c.theme_preset === 'dark_gold' ? 'selected' : ''}>Modern Dark</option>
                     <option value="royal_maroon" ${c.theme_preset === 'royal_maroon' ? 'selected' : ''}>Royal Maroon</option>
                   </select>
