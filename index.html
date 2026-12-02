@@ -6,32 +6,103 @@
   <title>Royal VIP Smart Tap</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@600;700;800&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link id="dynamicFontLink" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@600;700;800&family=Poppins:wght@300;400;500;600;700&display=swap" />
 
   <style>
     :root {
       --bg-image: none;
+      --page-bg: #ffffff;
+      --surface-bg: #ffffff;
+      --box-bg: #f8f9fa;
+      --text-primary: #1f2937;
+      --text-muted: #6b7280;
+      --accent-main: #c88d86;
+      --accent-strong: #9b5c55;
+      --border-soft: #e5e7eb;
+      --body-font: 'Poppins', sans-serif;
+      --heading-font: 'Poppins', sans-serif;
     }
+
+    body.theme-light_rose {
+      --page-bg: #ffffff;
+      --surface-bg: #ffffff;
+      --box-bg: #f9fafb;
+      --text-primary: #1f2937;
+      --text-muted: #6b7280;
+      --accent-main: #c88d86;
+      --accent-strong: #9b5c55;
+      --border-soft: #e5e7eb;
+    }
+
+    body.theme-dark_gold {
+      --page-bg: radial-gradient(circle at top, #27272a 0%, #18181b 60%, #09090b 100%);
+      --surface-bg: #18181b;
+      --box-bg: #27272a;
+      --text-primary: #f4f4f5;
+      --text-muted: #a1a1aa;
+      --accent-main: #d4af37;
+      --accent-strong: #b48524;
+      --border-soft: rgba(212, 175, 55, 0.35);
+    }
+
+    body.theme-royal_maroon {
+      --page-bg: radial-gradient(circle at top, #4a0e1c 0%, #24050d 55%, #120206 100%);
+      --surface-bg: linear-gradient(160deg, rgba(48, 8, 18, 0.96) 0%, rgba(24, 3, 9, 0.98) 100%);
+      --box-bg: rgba(18, 2, 7, 0.75);
+      --text-primary: #fffbeb;
+      --text-muted: #fde68a;
+      --accent-main: #d4af37;
+      --accent-strong: #b38728;
+      --border-soft: rgba(212, 175, 55, 0.38);
+    }
+
     body {
-      font-family: 'Poppins', sans-serif;
-      background: radial-gradient(circle at top, #4a0e1c 0%, #24050d 55%, #120206 100%);
+      font-family: var(--body-font);
+      background: var(--page-bg);
       background-attachment: fixed;
+      color: var(--text-primary);
     }
+
     body.has-custom-bg {
-      background-image: linear-gradient(rgba(18, 2, 6, 0.78), rgba(18, 2, 6, 0.88)), var(--bg-image);
+      background-image: linear-gradient(rgba(15, 23, 42, 0.45), rgba(15, 23, 42, 0.55)), var(--bg-image);
       background-size: cover;
       background-position: center;
       background-attachment: fixed;
     }
-    .locked-shop-name {
-      font-family: 'Cinzel Decorative', 'Cinzel', serif;
-      background: linear-gradient(135deg, #fff3b0 0%, #e6b91a 45%, #c59b27 65%, #fff3b0 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      letter-spacing: 0.03em;
+
+    .smart-surface {
+      background: var(--surface-bg);
+      border: 1.5px solid var(--border-soft);
+      box-shadow: 0 18px 42px rgba(15, 23, 42, 0.12);
+      position: relative;
+      overflow: hidden;
     }
-    .shahi-title { font-family: 'Cinzel Decorative', 'Cinzel', serif; }
-    .royal-font { font-family: 'Cinzel', serif; }
+
+    .smart-box {
+      background: var(--box-bg);
+      border: 1px solid var(--border-soft);
+    }
+
+    .brand-heading {
+      font-family: var(--heading-font);
+      color: var(--text-primary);
+    }
+
+    .accent-badge {
+      background-color: color-mix(in srgb, var(--accent-main) 18%, transparent);
+      color: var(--accent-strong);
+      border: 1px solid color-mix(in srgb, var(--accent-main) 45%, transparent);
+    }
+
+    .accent-btn {
+      background-color: var(--accent-main);
+      color: #ffffff;
+      transition: all 0.2s ease;
+    }
+    .accent-btn:hover { background-color: var(--accent-strong); }
+    .accent-btn:active { transform: scale(0.98); }
+
+    .muted-text { color: var(--text-muted); }
 
     .top-broadcast-strip {
       position: fixed;
@@ -39,145 +110,137 @@
       left: 0;
       right: 0;
       z-index: 50;
-      background: linear-gradient(90deg, #5c1122 0%, #b48524 50%, #5c1122 100%);
-      border-bottom: 1px solid #fcf6ba;
-      color: #fff8dc;
+      background-color: var(--accent-strong);
+      color: #ffffff;
       font-size: 11px;
       font-weight: 600;
-      padding: 5px 10px;
+      padding: 6px 10px;
       text-align: center;
-      box-shadow: 0 4px 14px rgba(0,0,0,0.65);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
     }
 
-    .royal-card {
-      background: linear-gradient(160deg, rgba(48, 8, 18, 0.94) 0%, rgba(24, 3, 9, 0.97) 100%);
-      border: 2px solid #d4af37;
-      box-shadow: 0 25px 60px rgba(0,0,0,0.85), 0 0 30px rgba(212,175,55,0.18), inset 0 0 25px rgba(212,175,55,0.12);
-      position: relative;
-      overflow: hidden;
-    }
-    .royal-inner-frame {
-      border: 1px solid rgba(243, 229, 171, 0.35);
-      border-radius: 1.25rem;
-      padding: 1.25rem;
-      position: relative;
-      z-index: 2;
-      background: radial-gradient(circle at center, rgba(212, 175, 55, 0.04) 0%, transparent 75%);
-    }
-    .mandala-bg {
-      position: absolute; top: -65px; left: 50%; transform: translateX(-50%);
-      width: 290px; height: 290px; opacity: 0.11; pointer-events: none; z-index: 1;
-      animation: slowRotate 45s linear infinite;
-    }
-    @keyframes slowRotate {
-      from { transform: translateX(-50%) rotate(0deg); }
-      to { transform: translateX(-50%) rotate(360deg); }
-    }
-    .corner-ornament {
-      position: absolute; width: 24px; height: 24px; border-color: #f3e5ab; opacity: 0.75; pointer-events: none;
-    }
-    .c-tl { top: 8px; left: 8px; border-top: 2px solid; border-left: 2px solid; border-top-left-radius: 8px; }
-    .c-tr { top: 8px; right: 8px; border-top: 2px solid; border-right: 2px solid; border-top-right-radius: 8px; }
-    .c-bl { bottom: 8px; left: 8px; border-bottom: 2px solid; border-left: 2px solid; border-bottom-left-radius: 8px; }
-    .c-br { bottom: 8px; right: 8px; border-bottom: 2px solid; border-right: 2px solid; border-bottom-right-radius: 8px; }
-
-    .gold-foil { background: linear-gradient(135deg, #bf953f 0%, #fcf6ba 35%, #b38728 65%, #fbf5b7 100%); }
-    .gold-text {
-      background: linear-gradient(135deg, #fff3b0 0%, #e6b91a 45%, #c59b27 65%, #fff3b0 100%);
-      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-    }
-    .royal-box {
-      background: rgba(18, 2, 7, 0.72);
-      border: 1px solid rgba(212, 175, 55, 0.35);
-      box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.5);
-    }
-    .vip-success {
-      background: linear-gradient(135deg, rgba(6, 78, 59, 0.94) 0%, rgba(4, 47, 36, 0.98) 100%);
-      border: 1.5px solid #d4af37;
-    }
-    .vip-private {
-      background: linear-gradient(135deg, rgba(88, 12, 24, 0.94) 0%, rgba(45, 5, 12, 0.98) 100%);
-      border: 1.5px solid #f59e0b;
-    }
-    .royal-btn {
-      transition: all 0.22s ease;
-      border: 1px solid rgba(243, 229, 171, 0.32);
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
-    }
-    .royal-btn:active { transform: scale(0.97); }
     @keyframes spin-glow { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
     .glow-spinner {
-      border: 3px solid rgba(212,175,55,0.2); border-top: 3px solid #fcf6ba;
+      border: 3px solid rgba(155, 92, 85, 0.2);
+      border-top: 3px solid var(--accent-strong);
       animation: spin-glow 0.9s linear infinite;
     }
   </style>
 </head>
-<body class="text-amber-50 min-h-screen flex flex-col items-center justify-center p-3.5 pt-9">
+<body class="theme-light_rose min-h-screen flex flex-col items-center justify-center p-3.5 pt-9">
 
   <div id="globalTopStrip" class="hidden top-broadcast-strip"></div>
+  <div id="runtimeErrorBanner" class="hidden w-full max-w-md mb-2 p-2.5 rounded-xl bg-red-50 border border-red-300 text-red-800 text-[11px] break-words"></div>
 
-  <div id="app" class="w-full max-w-md royal-card rounded-3xl p-2.5">
-    <div class="royal-inner-frame text-center py-12 text-amber-300/70 royal-font text-base">
-      LOADING ROYAL EXPERIENCE...
+  <div id="app" class="w-full max-w-md smart-surface rounded-3xl p-4">
+    <div class="text-center py-12 muted-text text-sm font-medium">
+      Loading Smart Tap...
     </div>
   </div>
 
   <script>
-    // ==========================================
-    // 1. अपनी SETTINGS यहाँ डालें
-    // ==========================================
-    const SUPABASE_URL = "https://whwqeeitqwhdciagghpu.supabase.co";
-    const SUPABASE_KEY = "sb_publishable_yL9FopfL3CvoACT84R43ZA_4NIDJflT";
+    const SUPABASE_URL = "https://oexjfnaolejumykedpyc.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_JIMx2yLFjSe2Ked9MouyxQ_XV3wWiUe";
     const ADMIN_PASSWORD = "vishal78900987lahsiv";
     const YOUR_UPI_PHONE = "8960188867";
-    // ==========================================
+    const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 
-    const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    const app = document.getElementById("app");
+    const errBannerEl = document.getElementById("runtimeErrorBanner");
+    let currentLang = "hinglish";
+    let db = null;
+
+    function showRuntimeError(msg) {
+      if (!errBannerEl) return;
+      errBannerEl.innerHTML = `<b>Error Detector:</b> ${String(msg || "Unknown error")}`;
+      errBannerEl.classList.remove("hidden");
+    }
+
+    function clearRuntimeError() {
+      if (!errBannerEl) return;
+      errBannerEl.textContent = "";
+      errBannerEl.classList.add("hidden");
+    }
+
+    window.onerror = function (message, source, lineno, colno) {
+      showRuntimeError(`${message} [Line ${lineno || "?"}, Col ${colno || "?"}]`);
+    };
+
+    window.onunhandledrejection = function (event) {
+      const reason = event.reason?.message || String(event.reason || "Unhandled Promise Rejection");
+      showRuntimeError(`Async Error: ${reason}`);
+    };
+
+    function runDbError(contextLabel, errorObj) {
+      if (!errorObj) return false;
+      const detail = `${contextLabel}: ${errorObj.message || errorObj.details || errorObj.hint || "DB query failed"}`;
+      showRuntimeError(detail);
+      alert(detail);
+      return true;
+    }
+
+    try {
+      if (!window.supabase || !window.supabase.createClient) {
+        throw new Error("Supabase SDK failed to load");
+      }
+      db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    } catch (sdkErr) {
+      showRuntimeError("Init Error: " + (sdkErr?.message || String(sdkErr)));
+    }
+
     const params = new URLSearchParams(window.location.search);
     const cardId = (params.get("id") || "").toUpperCase();
     const isAdmin = params.get("admin") === "true";
-    const app = document.getElementById("app");
-    let currentLang = "hinglish";
 
     const UI_TEXT = {
       hinglish: {
-        defaultTagline: "Aapka swagat aur feedback hamare liye bahut khaas hai",
+        defaultTagline: "Your feedback & experience means the world to us",
         ratePrompt: "Apna experience aur rating dein:",
         rateHint: "4 ya 5 star dene par review apne-aap copy ho jayega",
-        privTitle: "Private Feedback / Complaint 🔒",
+        privTitle: "Private Feedback / Complaint",
         privDesc: "Asuvidha ke liye khed hai. Apni baat neeche likhein—yeh seedhe owner ke WhatsApp par jayegi:",
         privPlaceholder: "Apna message yahan likhein...",
-        privBtn: "Send Direct to Owner (WhatsApp) 💬",
-        posTitle: "Dhanyawad! Review Copy Ho Gaya Hai",
+        privBtn: "Send Complaint on WhatsApp",
+        lowDoneTitle: "Thank You",
+        lowDoneMsg: "Aapka feedback darj ho gaya hai. Aaj ke liye review screen lock kar di gayi hai.",
+        posTitle: "Thank You! Review Copy Ho Gaya Hai",
         posDescGame: "Google Review khul raha hai—neeche apna Extra Discount spin/scratch karein:",
         posDescDirect: "Google Review page khul raha hai—wahan bas Paste aur Post karein.",
-        openNow: "🟢 Dukaan Khuli Hai (OPEN)",
-        closedNow: "🔴 Abhi Band Hai (CLOSED)",
-        waBtn: "💬 Chat on WhatsApp",
-        inqBtn: "📝 Book Appointment / Inquiry",
-        vcardBtn: "📇 Save Shop Contact in Phone",
-        inqTitle: "📝 Apna naam aur kaam likhein (seedhe WhatsApp par jayega):",
+        finalPosTitle: "Thank You",
+        finalPosSub: "Hamare saath judne ke liye dhanyawad. Neeche diye gaye links se aap hamein follow kar sakte hain:",
+        wonCouponLabel: "Jeeta hua Coupon / Offer:",
+        openNow: "OPEN NOW",
+        closedNow: "CLOSED",
+        waBtn: "Chat on WhatsApp",
+        inqBtn: "Book Appointment / Inquiry",
+        vcardBtn: "Save Shop Contact",
+        inqTitle: "Apna naam aur kaam likhein (seedhe WhatsApp par jayega):",
         inqName: "Aapka Naam",
         inqNote: "Kis kaam / service ke liye sampark karna hai?",
         inqSend: "Send Inquiry on WhatsApp"
       },
       hi: {
         defaultTagline: "आपका स्वागत एवं अनुभव हमारे लिए अमूल्य है",
-        ratePrompt: "कृपया हमें अपना आशीर्वाद व रेटिंग दें:",
+        ratePrompt: "कृपया हमें अपना अनुभव व रेटिंग दें:",
         rateHint: "4 या 5 स्टार चुनने पर रिव्यू अपने-आप कॉपी हो जाएगा",
-        privTitle: "शिकायत व सुझाव (Private) 🔒",
+        privTitle: "शिकायत व सुझाव (Private)",
         privDesc: "हमें खेद है कि आपको असुविधा हुई। कृपया अपनी बात लिखें—यह सीधे मालिक के WhatsApp पर जाएगी:",
         privPlaceholder: "अपना संदेश यहाँ लिखें...",
-        privBtn: "Send Direct to Owner (WhatsApp) 💬",
+        privBtn: "Send Complaint on WhatsApp",
+        lowDoneTitle: "Thank You",
+        lowDoneMsg: "आपका सुझाव/शिकायत भेज दी गई है। आज के लिए आगे की रेटिंग/रिव्यू स्क्रीन लॉक है।",
         posTitle: "धन्यवाद! रिव्यू कॉपी हो गया है",
         posDescGame: "Google रिव्यू खुल रहा है—और नीचे अपना Extra Discount पाएं:",
         posDescDirect: "Google रिव्यू पेज खुल रहा है—वहाँ बस Paste & Post करें।",
-        openNow: "🟢 दुकान खुली है (OPEN)",
-        closedNow: "🔴 अभी बंद है (CLOSED)",
-        waBtn: "💬 Chat on WhatsApp",
-        inqBtn: "📝 Book Appointment / Inquiry",
-        vcardBtn: "📇 Save Shop Contact in Phone",
-        inqTitle: "📝 अपना नाम व काम लिखें (सीधे WhatsApp पर जाएगा):",
+        finalPosTitle: "Thank You",
+        finalPosSub: "हमारे साथ जुड़ने के लिए धन्यवाद। नीचे दिए गए लिंक्स से आप हमें फ़ॉलो कर सकते हैं:",
+        wonCouponLabel: "जीता हुआ कूपन / ऑफ़र:",
+        openNow: "OPEN NOW",
+        closedNow: "CLOSED",
+        waBtn: "Chat on WhatsApp",
+        inqBtn: "Book Appointment / Inquiry",
+        vcardBtn: "Save Shop Contact",
+        inqTitle: "अपना नाम व काम लिखें (सीधे WhatsApp पर जाएगा):",
         inqName: "आपका नाम",
         inqNote: "किस काम/सर्विस के लिए संपर्क करना है?",
         inqSend: "Send Inquiry on WhatsApp"
@@ -186,19 +249,24 @@
         defaultTagline: "Your feedback & experience means the world to us",
         ratePrompt: "Please rate your experience with us:",
         rateHint: "Selecting 4 or 5 stars auto-copies a review for Google",
-        privTitle: "Private Feedback 🔒",
+        privTitle: "Private Feedback",
         privDesc: "We are sorry for the inconvenience. Write below—it goes directly to the owner's WhatsApp:",
         privPlaceholder: "Write your message here...",
-        privBtn: "Send Direct to Owner (WhatsApp) 💬",
+        privBtn: "Send Complaint on WhatsApp",
+        lowDoneTitle: "Thank You",
+        lowDoneMsg: "Your feedback has been sent. Review screen is locked for today.",
         posTitle: "Thank You! Review Copied",
         posDescGame: "Opening Google Review—claim your Extra Discount below:",
         posDescDirect: "Opening Google Review—just Paste & Post there.",
-        openNow: "🟢 OPEN NOW",
-        closedNow: "🔴 CLOSED",
-        waBtn: "💬 Chat on WhatsApp",
-        inqBtn: "📝 Book Appointment / Inquiry",
-        vcardBtn: "📇 Save Shop Contact",
-        inqTitle: "📝 Book Appointment / Inquiry:",
+        finalPosTitle: "Thank You",
+        finalPosSub: "Thank you for visiting. Explore and connect via our links below:",
+        wonCouponLabel: "Won Coupon / Reward:",
+        openNow: "OPEN NOW",
+        closedNow: "CLOSED",
+        waBtn: "Chat on WhatsApp",
+        inqBtn: "Book Appointment / Inquiry",
+        vcardBtn: "Save Shop Contact",
+        inqTitle: "Book Appointment / Inquiry:",
         inqName: "Your Name",
         inqNote: "Service / Requirement",
         inqSend: "Send Inquiry on WhatsApp"
@@ -207,19 +275,24 @@
         defaultTagline: "آپ کی آمد اور رائے ہمارے لیے بے حد قیمتی ہے",
         ratePrompt: "براہ کرم اپنا تجربہ اور ریٹنگ دیں:",
         rateHint: "4 یا 5 اسٹار پر ریویو خود بخود کاپی ہو جائے گا",
-        privTitle: "نجی شکایت و مشورہ 🔒",
+        privTitle: "نجی شکایت و مشورہ",
         privDesc: "تکلیف کے لیے معذرت۔ نیچے لکھیں، یہ براہِ راست مالک کے WhatsApp پر جائے گا:",
         privPlaceholder: "اپنا پیغام یہاں لکھیں...",
-        privBtn: "Send Direct to Owner (WhatsApp) 💬",
+        privBtn: "Send Complaint on WhatsApp",
+        lowDoneTitle: "Thank You",
+        lowDoneMsg: "آپ کا فیڈ بیک بھیج دیا گیا ہے۔ آج کے لیے ریویو اسکرین لاک ہے۔",
         posTitle: "شکریہ! ریویو کاپی ہو گیا",
         posDescGame: "گوگل ریویو کھل رہا ہے—نیچے اپنا Extra Discount حاصل کریں:",
         posDescDirect: "گوگل ریویو کھل رہا ہے—وہاں Paste اور Post کریں۔",
-        openNow: "🟢 دکان کھلی ہے",
-        closedNow: "🔴 دکان بند ہے",
-        waBtn: "💬 Chat on WhatsApp",
-        inqBtn: "📝 Book Appointment / Inquiry",
-        vcardBtn: "📇 Save Shop Contact",
-        inqTitle: "📝 نام اور ضرورت لکھیں:",
+        finalPosTitle: "Thank You",
+        finalPosSub: "تشریف لانے کا شکریہ۔ نیچے دیے گئے لنکس سے جڑیں:",
+        wonCouponLabel: "حاصل شدہ کوپن:",
+        openNow: "OPEN NOW",
+        closedNow: "CLOSED",
+        waBtn: "Chat on WhatsApp",
+        inqBtn: "Book Appointment / Inquiry",
+        vcardBtn: "Save Shop Contact",
+        inqTitle: "نام اور ضرورت لکھیں:",
         inqName: "آپ کا نام",
         inqNote: "کام یا سروس کی تفصیل",
         inqSend: "Send Inquiry on WhatsApp"
@@ -228,32 +301,132 @@
         defaultTagline: "ਤੁਹਾਡਾ ਸੁਆਗਤ ਅਤੇ ਤਜਰਬਾ ਸਾਡੇ ਲਈ ਬਹੁਤ ਕੀਮਤੀ ਹੈ",
         ratePrompt: "ਕਿਰਪਾ ਕਰਕੇ ਆਪਣੀ ਰੇਟਿੰਗ ਦਿਓ:",
         rateHint: "4 ਜਾਂ 5 ਸਟਾਰ ਚੁਣਨ 'ਤੇ ਰਿਵਿਊ ਆਪਣੇ-ਆਪ ਕਾਪੀ ਹੋ ਜਾਵੇਗਾ",
-        privTitle: "ਨਿੱਜੀ ਸ਼ਿਕਾਇਤ / ਸੁਝਾਅ 🔒",
+        privTitle: "ਨਿੱਜੀ ਸ਼ਿਕਾਇਤ / ਸੁਝਾਅ",
         privDesc: "ਅਸੁਵਿਧਾ ਲਈ ਮੁਆਫ਼ੀ। ਹੇਠਾਂ ਲਿਖੋ—ਇਹ ਸਿੱਧਾ ਮਾਲਕ ਦੇ WhatsApp 'ਤੇ ਜਾਵੇਗਾ:",
         privPlaceholder: "ਆਪਣਾ ਸੁਨੇਹਾ ਇੱਥੇ ਲਿਖੋ...",
-        privBtn: "Send Direct to Owner (WhatsApp) 💬",
+        privBtn: "Send Complaint on WhatsApp",
+        lowDoneTitle: "Thank You",
+        lowDoneMsg: "ਤੁਹਾਡਾ ਫੀਡਬੈਕ ਭੇਜ ਦਿੱਤਾ ਗਿਆ ਹੈ। ਅੱਜ ਲਈ ਰਿਵਿਊ ਸਕ੍ਰੀਨ ਲਾਕ ਹੈ।",
         posTitle: "ਧੰਨਵਾਦ! ਰਿਵਿਊ ਕਾਪੀ ਹੋ ਗਿਆ ਹੈ",
         posDescGame: "ਗੂਗਲ ਰਿਵਿਊ ਖੁੱਲ੍ਹ ਰਿਹਾ ਹੈ—ਹੇਠਾਂ ਆਪਣਾ Extra Discount ਲਓ:",
         posDescDirect: "ਗੂਗਲ ਰਿਵਿਊ ਖੁੱਲ੍ਹ ਰਿਹਾ ਹੈ—ਉੱਥੇ Paste & Post ਕਰੋ।",
-        openNow: "🟢 ਦੁਕਾਨ ਖੁੱਲ੍ਹੀ ਹੈ",
-        closedNow: "🔴 ਦੁਕਾਨ ਬੰਦ ਹੈ",
-        waBtn: "💬 Chat on WhatsApp",
-        inqBtn: "📝 Book Appointment / Inquiry",
-        vcardBtn: "📇 Save Shop Contact",
-        inqTitle: "📝 ਆਪਣਾ ਨਾਮ ਅਤੇ ਕੰਮ ਲਿਖੋ:",
+        finalPosTitle: "Thank You",
+        finalPosSub: "ਧੰਨਵਾਦ! ਹੇਠਾਂ ਦਿੱਤੇ ਲਿੰਕਾਂ ਰਾਹੀਂ ਸਾਡੇ ਨਾਲ ਜੁੜੋ:",
+        wonCouponLabel: "ਜਿੱਤਿਆ ਕੂਪਨ:",
+        openNow: "OPEN NOW",
+        closedNow: "CLOSED",
+        waBtn: "Chat on WhatsApp",
+        inqBtn: "Book Appointment / Inquiry",
+        vcardBtn: "Save Shop Contact",
+        inqTitle: "ਆਪਣਾ ਨਾਮ ਅਤੇ ਕੰਮ ਲਿਖੋ:",
         inqName: "ਤੁਹਾਡਾ ਨਾਮ",
         inqNote: "ਕੰਮ / ਸੇਵਾ ਦੀ ਜਾਣਕਾਰੀ",
         inqSend: "Send Inquiry on WhatsApp"
       }
     };
 
-    function applyCustomBackground(bgUrl) {
-      if (bgUrl && bgUrl.trim()) {
-        document.documentElement.style.setProperty("--bg-image", `url("${bgUrl.trim()}")`);
+    const LINK_STYLES = {
+      auto: { label: "Auto", css: "" },
+      accent: { label: "Accent", css: "accent-btn" },
+      emerald: { label: "Emerald", css: "bg-emerald-700 hover:bg-emerald-800 text-white" },
+      rose: { label: "Rose", css: "bg-rose-700 hover:bg-rose-800 text-white" },
+      blue: { label: "Blue", css: "bg-blue-700 hover:bg-blue-800 text-white" },
+      slate: { label: "Charcoal", css: "bg-gray-800 hover:bg-gray-900 text-white" }
+    };
+
+    function computeExpiryFromYMD(years = 0, months = 0, days = 0) {
+      const y = Math.max(0, parseInt(years, 10) || 0);
+      const m = Math.max(0, parseInt(months, 10) || 0);
+      const d = Math.max(0, parseInt(days, 10) || 0);
+      if (y === 0 && m === 0 && d === 0) return null;
+      const dt = new Date();
+      dt.setFullYear(dt.getFullYear() + y);
+      dt.setMonth(dt.getMonth() + m);
+      dt.setDate(dt.getDate() + d);
+      return dt.toISOString();
+    }
+
+    function isNotExpired(isoDate) {
+      if (!isoDate) return true;
+      return new Date() <= new Date(isoDate);
+    }
+
+    function isOfferActive(card) {
+      return card.show_offer === true && Boolean(card.offer_text && card.offer_text.trim()) && isNotExpired(card.offer_expires_at);
+    }
+
+    function isReviewActive(card) {
+      return card.show_review_section !== false && isNotExpired(card.review_expires_at);
+    }
+
+    function getActiveRewardMode(card) {
+      if (!card.reward_mode || card.reward_mode === "none") return "none";
+      if (!isNotExpired(card.reward_expires_at)) return "none";
+      return card.reward_mode;
+    }
+
+    function readCardVisitState(cId) {
+      const key = `royal_visit_state_${cId}`;
+      try {
+        const raw = localStorage.getItem(key);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || !parsed.timestamp) return null;
+        const ageMs = Date.now() - Number(parsed.timestamp);
+        return {
+          ...parsed,
+          isWithin24h: ageMs >= 0 && ageMs < ONE_DAY_MS
+        };
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function saveCardVisitState(cId, data) {
+      const key = `royal_visit_state_${cId}`;
+      try {
+        localStorage.setItem(key, JSON.stringify({
+          ...data,
+          timestamp: Date.now()
+        }));
+      } catch (e) {}
+    }
+
+    function applyThemeAndFont(card = {}) {
+      const theme = card.theme_preset || "light_rose";
+      document.body.classList.remove("theme-light_rose", "theme-dark_gold", "theme-royal_maroon");
+      document.body.classList.add(`theme-${theme}`);
+
+      if (card.custom_bg_url && card.custom_bg_url.trim()) {
+        document.documentElement.style.setProperty("--bg-image", `url("${card.custom_bg_url.trim()}")`);
         document.body.classList.add("has-custom-bg");
       } else {
         document.documentElement.style.setProperty("--bg-image", "none");
         document.body.classList.remove("has-custom-bg");
+      }
+
+      const fontPreset = card.font_preset || "default";
+      const customFontName = (card.custom_font_name || "").trim();
+      const customFontUrl = (card.custom_font_url || "").trim();
+      const fontLinkEl = document.getElementById("dynamicFontLink");
+
+      if (customFontUrl && fontLinkEl) {
+        fontLinkEl.href = customFontUrl;
+      } else if (customFontName && fontLinkEl) {
+        fontLinkEl.href = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(customFontName)}:wght@400;600;700;800&display=swap`;
+      } else if (fontLinkEl) {
+        fontLinkEl.href = "https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@600;700;800&family=Poppins:wght@300;400;500;600;700&display=swap";
+      }
+
+      if (customFontName) {
+        document.documentElement.style.setProperty("--body-font", `'${customFontName}', 'Poppins', sans-serif`);
+        document.documentElement.style.setProperty("--heading-font", `'${customFontName}', 'Poppins', sans-serif`);
+      } else if (fontPreset === "royal_serif") {
+        document.documentElement.style.setProperty("--body-font", `'Poppins', sans-serif`);
+        document.documentElement.style.setProperty("--heading-font", `'Cinzel Decorative', 'Cinzel', serif`);
+      } else {
+        document.documentElement.style.setProperty("--body-font", `'Poppins', sans-serif`);
+        document.documentElement.style.setProperty("--heading-font", `'Poppins', sans-serif`);
       }
     }
 
@@ -267,112 +440,84 @@
       }
     }
 
-    function wrapRoyalFrame(innerHtml) {
-      return `
-        <svg class="mandala-bg" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <circle cx="100" cy="100" r="92" stroke="#d4af37" stroke-width="1.5" stroke-dasharray="4 4"/>
-          <circle cx="100" cy="100" r="78" stroke="#fcf6ba" stroke-width="1"/>
-          <circle cx="100" cy="100" r="60" stroke="#d4af37" stroke-width="1.5"/>
-          <circle cx="100" cy="100" r="40" stroke="#fcf6ba" stroke-width="1" stroke-dasharray="3 3"/>
-          <path d="M100 8 L112 40 L145 25 L130 58 L165 65 L138 88 L168 112 L132 118 L148 152 L114 138 L100 172 L86 138 L52 152 L68 118 L32 112 L62 88 L35 65 L70 58 L55 25 L88 40 Z" stroke="#d4af37" stroke-width="1"/>
-        </svg>
-        <div class="royal-inner-frame">
-          <div class="corner-ornament c-tl"></div>
-          <div class="corner-ornament c-tr"></div>
-          <div class="corner-ornament c-bl"></div>
-          <div class="corner-ornament c-br"></div>
-          ${innerHtml}
-        </div>
-      `;
-    }
-
     function renderShopLogoCrest(card) {
       const initial = (card.shop_name || "S").charAt(0).toUpperCase();
       if (card.logo_url && card.logo_url.trim()) {
         return `
-          <div class="w-16 h-16 rounded-full overflow-hidden mx-auto border-2 border-[#fff3b0] shadow-xl bg-black/70 flex items-center justify-center">
-            <img src="${card.logo_url.trim()}" alt="${card.shop_name}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" class="w-full h-full object-cover" />
-            <div style="display:none;" class="w-full h-full gold-foil text-[#24050d] items-center justify-center text-3xl font-black shahi-title">${initial}</div>
+          <div class="w-16 h-16 rounded-full overflow-hidden mx-auto border-2 accent-badge flex items-center justify-center shadow-sm">
+            <img src="${card.logo_url.trim()}" alt="${card.shop_name || 'Logo'}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" class="w-full h-full object-cover" />
+            <div style="display:none;" class="w-full h-full accent-btn items-center justify-center text-2xl font-extrabold">${initial}</div>
           </div>
         `;
       }
       return `
-        <div class="w-16 h-16 gold-foil text-[#24050d] rounded-full flex items-center justify-center mx-auto text-3xl font-black border-2 border-[#fff3b0] shadow-xl shahi-title">
+        <div class="w-16 h-16 accent-btn rounded-full flex items-center justify-center mx-auto text-2xl font-extrabold shadow-sm">
           ${initial}
         </div>
       `;
     }
 
-    function detectLinkMeta(rawUrl, customName) {
+    function detectLinkMeta(rawUrl, customName, styleKey = "auto") {
       const line = (rawUrl || "").trim();
       const lower = line.toLowerCase();
       let href = line;
       let icon = "🌐";
       let defaultLabel = "Visit Website";
-      let bgClass = "from-indigo-900 to-purple-900 text-white";
+      let btnClass = "accent-btn";
 
       if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(line) || lower.startsWith("mailto:")) {
         href = `mailto:${line.replace(/^mailto:/i, "")}`;
         icon = "✉️"; defaultLabel = "Send Email";
-        bgClass = "from-slate-800 to-slate-700 text-amber-200";
+        btnClass = "bg-gray-800 hover:bg-gray-900 text-white";
       } else if (!lower.startsWith("http") && !lower.includes("wa.me") && /^[\d\s+\-()]{10,15}$/.test(line)) {
         const digits = line.replace(/\D/g, "").slice(-10);
         href = `tel:+91${digits}`;
         icon = "📞"; defaultLabel = "Call Now";
-        bgClass = "from-amber-700/90 via-yellow-600/90 to-amber-700/90 text-white";
+        btnClass = "accent-btn";
       } else {
         if (!/^https?:\/\//i.test(href)) href = "https://" + href;
         if (lower.includes("instagram.com") || lower.includes("instagr.am")) {
-          icon = "📸"; defaultLabel = "Follow on Instagram";
-          bgClass = "from-rose-700 via-pink-700 to-purple-800 text-white";
+          icon = "📸"; defaultLabel = "Instagram";
+          btnClass = "bg-rose-700 hover:bg-rose-800 text-white";
         } else if (lower.includes("facebook.com") || lower.includes("fb.com") || lower.includes("fb.me")) {
-          icon = "📘"; defaultLabel = "Follow on Facebook";
-          bgClass = "from-blue-900 to-blue-700 text-white";
+          icon = "📘"; defaultLabel = "Facebook";
+          btnClass = "bg-blue-700 hover:bg-blue-800 text-white";
         } else if (lower.includes("youtube.com") || lower.includes("youtu.be")) {
-          icon = "▶️"; defaultLabel = "Subscribe on YouTube";
-          bgClass = "from-red-900 to-red-700 text-white";
+          icon = "▶️"; defaultLabel = "YouTube";
+          btnClass = "bg-red-700 hover:bg-red-800 text-white";
         } else if (lower.includes("wa.me") || lower.includes("whatsapp.com")) {
-          icon = "💬"; defaultLabel = "Chat on WhatsApp";
-          bgClass = "from-emerald-800 to-emerald-600 text-white";
-        } else if (lower.includes("t.me") || lower.includes("telegram.")) {
-          icon = "✈️"; defaultLabel = "Join on Telegram";
-          bgClass = "from-sky-800 to-sky-600 text-white";
-        } else if (lower.includes("twitter.com") || lower.includes("x.com")) {
-          icon = "𝕏"; defaultLabel = "Follow on X";
-          bgClass = "from-zinc-900 to-zinc-700 text-white";
-        } else if (lower.includes("linkedin.com")) {
-          icon = "💼"; defaultLabel = "Connect on LinkedIn";
-          bgClass = "from-blue-950 to-sky-800 text-white";
+          icon = "💬"; defaultLabel = "WhatsApp";
+          btnClass = "bg-emerald-700 hover:bg-emerald-800 text-white";
         } else if (lower.includes("maps.google") || lower.includes("goo.gl/maps") || lower.includes("maps.app.goo.gl")) {
-          icon = "📍"; defaultLabel = "Shop Location";
-          bgClass = "from-teal-800 to-emerald-700 text-white";
-        } else if (lower.includes("zomato.com") || lower.includes("swiggy.com")) {
-          icon = "🍽️"; defaultLabel = "Order Online";
-          bgClass = "from-orange-800 to-red-700 text-white";
-        } else if (lower.includes("menu") || lower.includes("catalog") || lower.includes("brochure") || lower.endsWith(".pdf")) {
-          icon = "📜"; defaultLabel = "View Menu / Catalog";
-          bgClass = "from-amber-800 to-yellow-700 text-white";
-        } else if (lower.includes("book") || lower.includes("appointment") || lower.includes("service")) {
-          icon = "🛠️"; defaultLabel = "Book Service";
-          bgClass = "from-purple-900 to-indigo-800 text-white";
+          icon = "📍"; defaultLabel = "Location";
+          btnClass = "bg-teal-700 hover:bg-teal-800 text-white";
         }
       }
-      return { href, icon, label: (customName || "").trim() || defaultLabel, bgClass };
+
+      if (styleKey && styleKey !== "auto" && LINK_STYLES[styleKey] && LINK_STYLES[styleKey].css) {
+        btnClass = LINK_STYLES[styleKey].css;
+      }
+
+      return { href, icon, label: (customName || "").trim() || defaultLabel, btnClass };
     }
 
     function buildSmartButton(rawLine) {
       const line = (rawLine || "").trim();
       if (!line) return "";
-      let customName = "", rawUrl = line;
-      if (line.includes("|")) {
-        const parts = line.split("|");
-        customName = parts[0].trim();
-        rawUrl = parts.slice(1).join("|").trim();
+      const parts = line.split("|").map(p => p.trim());
+      let customName = "", rawUrl = line, styleKey = "auto";
+      if (parts.length >= 3) {
+        customName = parts[0];
+        rawUrl = parts[1];
+        styleKey = parts[2] || "auto";
+      } else if (parts.length === 2) {
+        customName = parts[0];
+        rawUrl = parts[1];
       }
       if (!rawUrl) return "";
-      const meta = detectLinkMeta(rawUrl, customName);
+      const meta = detectLinkMeta(rawUrl, customName, styleKey);
       const targetAttr = meta.href.startsWith("tel:") || meta.href.startsWith("mailto:") ? "" : `target="_blank"`;
-      return `<a href="${meta.href}" ${targetAttr} class="royal-btn block w-full text-center bg-gradient-to-r ${meta.bgClass} py-2.5 rounded-xl font-semibold text-sm">${meta.icon} ${meta.label}</a>`;
+      return `<a href="${meta.href}" ${targetAttr} class="block w-full text-center ${meta.btnClass} py-2.5 rounded-xl font-semibold text-sm">${meta.icon} ${meta.label}</a>`;
     }
 
     function createLinkBuilderUI(containerId, existingSmartLinks) {
@@ -381,16 +526,25 @@
       rowsWrapper.className = "space-y-2";
       container.appendChild(rowsWrapper);
 
-      function addRow(nameVal = "", urlVal = "") {
+      function addRow(nameVal = "", urlVal = "", styleVal = "auto") {
         const row = document.createElement("div");
-        row.className = "bg-black/45 p-2 rounded-xl border border-amber-500/30 space-y-1.5 relative";
+        row.className = "smart-box p-2 rounded-xl space-y-1.5";
+        const styleOptionsHtml = Object.entries(LINK_STYLES).map(([k, v]) =>
+          `<option value="${k}" ${styleVal === k ? "selected" : ""}>${v.label}</option>`
+        ).join("");
+
         row.innerHTML = `
           <div class="flex items-center gap-1.5">
-            <span class="link-preview-icon text-base w-6 text-center">🔗</span>
-            <input type="text" class="link-name-input flex-1 p-2 rounded-lg bg-black/60 border border-amber-500/25 text-amber-100 placeholder-amber-200/40 text-xs" placeholder="Button ka naam (jaise: Instagram)" value="${nameVal.replace(/"/g, '&quot;')}" />
-            <button type="button" class="remove-row-btn text-red-400 hover:text-red-300 px-1.5 font-bold text-sm">✕</button>
+            <span class="link-preview-icon text-base w-6 text-center shrink-0">🔗</span>
+            <input type="text" class="link-name-input flex-1 min-w-0 p-2 rounded-lg smart-box text-xs" placeholder="Button ka naam (jaise: Instagram)" value="${nameVal.replace(/"/g, '&quot;')}" />
+            <button type="button" class="remove-row-btn text-red-600 px-1.5 font-bold text-sm shrink-0">✕</button>
           </div>
-          <input type="text" class="link-url-input w-full p-2 rounded-lg bg-black/60 border border-amber-500/25 text-white placeholder-amber-200/40 text-xs" placeholder="Link, number ya email paste karein" value="${urlVal.replace(/"/g, '&quot;')}" />
+          <div class="flex items-center gap-1.5">
+            <input type="text" class="link-url-input flex-1 min-w-0 p-2 rounded-lg smart-box text-xs" placeholder="Link, number ya email paste karein" value="${urlVal.replace(/"/g, '&quot;')}" />
+            <select class="link-style-select w-24 shrink-0 p-2 rounded-lg smart-box text-[11px]">
+              ${styleOptionsHtml}
+            </select>
+          </div>
         `;
         const urlInput = row.querySelector(".link-url-input");
         const iconSpan = row.querySelector(".link-preview-icon");
@@ -406,31 +560,30 @@
 
       const addBtn = document.createElement("button");
       addBtn.type = "button";
-      addBtn.className = "mt-2 w-full py-2 rounded-xl border border-dashed border-amber-400/50 text-amber-200 hover:bg-amber-400/10 text-xs font-semibold";
+      addBtn.className = "mt-2 w-full py-2 rounded-xl border border-dashed text-xs font-semibold";
       addBtn.textContent = "+ Add Custom Button";
-      addBtn.onclick = () => addRow("", "");
+      addBtn.onclick = () => addRow("", "", "auto");
       container.appendChild(addBtn);
 
       const lines = (existingSmartLinks || "").split("\n").map(l => l.trim()).filter(Boolean);
       if (lines.length > 0) {
         lines.forEach(line => {
-          if (line.includes("|")) {
-            const parts = line.split("|");
-            addRow(parts[0].trim(), parts.slice(1).join("|").trim());
-          } else {
-            addRow("", line);
-          }
+          const parts = line.split("|").map(p => p.trim());
+          if (parts.length >= 3) addRow(parts[0], parts[1], parts[2] || "auto");
+          else if (parts.length === 2) addRow(parts[0], parts[1], "auto");
+          else addRow("", line, "auto");
         });
       } else {
-        addRow("", "");
+        addRow("", "", "auto");
       }
 
       return () => {
         const result = [];
-        rowsWrapper.querySelectorAll("div.bg-black\\/45").forEach(row => {
+        rowsWrapper.querySelectorAll("div.smart-box").forEach(row => {
           const n = row.querySelector(".link-name-input").value.trim();
           const u = row.querySelector(".link-url-input").value.trim();
-          if (u) result.push(n ? `${n} | ${u}` : u);
+          const st = row.querySelector(".link-style-select").value || "auto";
+          if (u) result.push(`${n} | ${u} | ${st}`);
         });
         return result.join("\n") || null;
       };
@@ -458,12 +611,12 @@
 
       function addPrizeRow(labelVal = "", weightVal = 20) {
         const row = document.createElement("div");
-        row.className = "flex items-center gap-1.5 bg-black/50 p-1.5 rounded-lg border border-amber-500/25";
+        row.className = "flex items-center gap-1 smart-box p-1.5 rounded-lg w-full";
         row.innerHTML = `
-          <input type="text" class="prize-label flex-1 p-1.5 rounded bg-black/70 border border-amber-500/25 text-white text-xs" placeholder="Inaam (jaise: 10% Off)" value="${labelVal.replace(/"/g, '&quot;')}" />
-          <input type="number" min="1" max="100" class="prize-weight w-16 p-1.5 rounded bg-black/70 border border-amber-500/25 text-amber-200 text-xs text-center" placeholder="%" value="${weightVal}" />
-          <span class="text-[10px] text-amber-200/70">%</span>
-          <button type="button" class="del-prize text-red-400 px-1 font-bold text-xs">✕</button>
+          <input type="text" class="prize-label flex-1 min-w-0 p-1.5 rounded smart-box text-xs" placeholder="Inaam (jaise: 10% Off)" value="${labelVal.replace(/"/g, '&quot;')}" />
+          <input type="number" min="1" max="100" class="prize-weight w-12 shrink-0 p-1.5 rounded smart-box text-xs text-center font-semibold" placeholder="%" value="${weightVal}" />
+          <span class="text-[10px] muted-text shrink-0">%</span>
+          <button type="button" class="del-prize text-red-600 px-1 font-bold text-xs shrink-0">✕</button>
         `;
         row.querySelector(".del-prize").onclick = () => row.remove();
         listEl.appendChild(row);
@@ -471,7 +624,7 @@
 
       const addBtn = document.createElement("button");
       addBtn.type = "button";
-      addBtn.className = "mt-1.5 w-full py-1.5 rounded-lg border border-dashed border-amber-400/50 text-amber-200 text-[11px] font-semibold";
+      addBtn.className = "mt-1.5 w-full py-1.5 rounded-lg border border-dashed text-[11px] font-semibold";
       addBtn.textContent = "+ Add Discount / Prize Option";
       addBtn.onclick = () => addPrizeRow("", 10);
       container.appendChild(addBtn);
@@ -507,7 +660,32 @@
       return `Bahut badhiya service aur experience mila ${shopName} par! Staff polite hai aur quality ekdum top-notch. Highly recommended!`;
     }
 
-    function initRewardGame(mode, itemsJson, googleUrl) {
+    function buildShopLinksList(card, t) {
+      const actionButtons = [];
+      if (card.show_upi_btn && card.upi_id) {
+        const upiUrl = `upi://pay?pa=${encodeURIComponent(card.upi_id)}&pn=${encodeURIComponent(card.shop_name)}&cu=INR`;
+        actionButtons.push(`<a href="${upiUrl}" class="block w-full text-center accent-btn py-2.5 rounded-xl font-bold text-sm">Pay via UPI</a>`);
+      }
+      if (card.whatsapp && card.show_wa_btn !== false) {
+        const cleanWa = card.whatsapp.replace(/\D/g, "").slice(-10);
+        actionButtons.push(`<a href="https://wa.me/91${cleanWa}?text=Hello%20${encodeURIComponent(card.shop_name)}" target="_blank" class="block w-full text-center bg-emerald-700 hover:bg-emerald-800 text-white py-2.5 rounded-xl font-semibold text-sm">${t.waBtn}</a>`);
+      }
+      if (card.smart_links) {
+        card.smart_links.split("\n").forEach(line => {
+          const btnHtml = buildSmartButton(line);
+          if (btnHtml) actionButtons.push(btnHtml);
+        });
+      }
+      if (card.show_inquiry_btn) {
+        actionButtons.push(`<button onclick="toggleInquiryBox()" class="block w-full text-center smart-box py-2.5 rounded-xl font-semibold text-sm">${t.inqBtn}</button>`);
+      }
+      if (card.show_vcard_btn !== false && card.whatsapp) {
+        actionButtons.push(`<button onclick="downloadVCard()" class="block w-full text-center smart-box py-2.5 rounded-xl font-semibold text-sm">${t.vcardBtn}</button>`);
+      }
+      return actionButtons;
+    }
+
+    function initRewardGame(mode, itemsJson, googleUrl, onPrizeComplete) {
       const items = parseRewardItems(itemsJson);
       const picked = pickWeightedPrize(items);
       const container = document.getElementById("rewardGameArea");
@@ -517,7 +695,7 @@
         const wheelItems = items.slice(0, 6);
         const segCount = wheelItems.length;
         const sliceDeg = 360 / segCount;
-        const colors = ["#7f1d1d", "#b45309", "#065f46", "#991b1b", "#92400e", "#1e3a8a"];
+        const colors = ["#9b5c55", "#374151", "#047857", "#b45309", "#1d4ed8", "#6d28d9"];
 
         let gradientParts = [];
         let labelsHtml = "";
@@ -527,31 +705,30 @@
           gradientParts.push(`${colors[idx % colors.length]} ${start}deg ${end}deg`);
           const midAngle = start + sliceDeg / 2;
           labelsHtml += `
-            <div style="position:absolute; top:50%; left:50%; width:46%; transform-origin:0% 50%; transform:rotate(${midAngle - 90}deg); text-align:right; padding-right:8px;" class="text-[10px] font-extrabold text-amber-100 truncate pointer-events-none">
+            <div style="position:absolute; top:50%; left:50%; width:46%; transform-origin:0% 50%; transform:rotate(${midAngle - 90}deg); text-align:right; padding-right:8px;" class="text-[10px] font-bold text-white truncate pointer-events-none">
               ${item.label}
             </div>
           `;
         });
 
         container.innerHTML = `
-          <div class="mt-3 p-3 rounded-2xl royal-box text-center">
-            <span class="text-[10px] uppercase tracking-wider bg-amber-400/20 text-amber-200 px-2.5 py-0.5 rounded-full font-bold">🎡 Spin Wheel Reward</span>
+          <div class="mt-3 p-3 rounded-2xl smart-box text-center">
+            <span class="text-[10px] uppercase tracking-wider accent-badge px-2.5 py-0.5 rounded-full font-bold">Spin Wheel Reward</span>
             <div class="relative w-44 h-44 mx-auto my-2.5">
-              <div class="absolute -top-2.5 left-1/2 -translate-x-1/2 z-20 text-amber-300 text-xl drop-shadow">▼</div>
-              <div id="royalWheel" style="background: conic-gradient(${gradientParts.join(", ")}); transition: transform 3.2s cubic-bezier(0.17, 0.89, 0.32, 1.05);" class="w-full h-full rounded-full border-4 border-amber-300 shadow-2xl relative overflow-hidden">
+              <div class="absolute -top-2.5 left-1/2 -translate-x-1/2 z-20 text-lg">▼</div>
+              <div id="royalWheel" style="background: conic-gradient(${gradientParts.join(", ")}); transition: transform 3.2s cubic-bezier(0.17, 0.89, 0.32, 1.05);" class="w-full h-full rounded-full border-4 border-gray-300 shadow-md relative overflow-hidden">
                 ${labelsHtml}
               </div>
-              <button id="spinBtn" onclick="spinNow()" class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-10 w-12 h-12 rounded-full gold-foil text-[#24050d] font-black text-xs border-2 border-white shadow-lg">
+              <button id="spinBtn" onclick="spinNow()" class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-10 w-12 h-12 rounded-full accent-btn font-extrabold text-xs border-2 border-white shadow">
                 SPIN
               </button>
             </div>
             <div id="wheelResultBox" class="hidden mt-2">
-              <p class="text-sm font-extrabold text-amber-300">🎉 Badhai ho! Aapka inaam: <span id="wonPrizeText" class="underline"></span></p>
-              <p class="text-[10px] text-amber-100/80 mt-0.5">Counter par yeh screen dikhayein</p>
+              <p class="text-sm font-bold">Inaam: <span id="wonPrizeText" class="underline"></span></p>
+              <button type="button" onclick="continueToFinalLinks()" class="mt-2.5 w-full accent-btn py-2 rounded-xl font-bold text-xs">
+                Continue & View Links →
+              </button>
             </div>
-            <a href="${googleUrl}" target="_blank" class="royal-btn inline-block mt-2.5 px-4 py-1.5 rounded-xl bg-emerald-700 text-white font-bold text-[11px]">
-              Open Google Review ↗
-            </a>
           </div>
         `;
 
@@ -560,29 +737,31 @@
           if (btn.disabled) return;
           btn.disabled = true;
           const winIdx = picked.index < segCount ? picked.index : Math.floor(Math.random() * segCount);
+          const wonLabel = wheelItems[winIdx].label;
           const stopAngle = 360 * 5 + (360 - (winIdx * sliceDeg + sliceDeg / 2));
           document.getElementById("royalWheel").style.transform = `rotate(${stopAngle}deg)`;
           setTimeout(() => {
-            document.getElementById("wonPrizeText").textContent = wheelItems[winIdx].label;
+            document.getElementById("wonPrizeText").textContent = wonLabel;
             document.getElementById("wheelResultBox").classList.remove("hidden");
+            if (typeof onPrizeComplete === "function") onPrizeComplete(wonLabel);
           }, 3300);
         };
       } else if (mode === "scratch") {
         const chosenPrize = picked.item.label;
         container.innerHTML = `
-          <div class="mt-3 p-3 rounded-2xl royal-box text-center">
-            <span class="text-[10px] uppercase tracking-wider bg-amber-400/20 text-amber-200 px-2.5 py-0.5 rounded-full font-bold">🪙 Scratch Card Reward</span>
-            <div class="relative w-full h-24 mt-2 rounded-xl overflow-hidden border-2 border-amber-300 flex items-center justify-center bg-[#1c040b]">
+          <div class="mt-3 p-3 rounded-2xl smart-box text-center">
+            <span class="text-[10px] uppercase tracking-wider accent-badge px-2.5 py-0.5 rounded-full font-bold">Scratch Card Reward</span>
+            <div class="relative w-full h-24 mt-2 rounded-xl overflow-hidden border flex items-center justify-center">
               <div class="text-center px-3">
-                <p class="text-[11px] text-amber-200">🎉 Aapka inaam:</p>
-                <p class="text-lg font-extrabold gold-text shahi-title">${chosenPrize}</p>
+                <p class="text-[11px] muted-text">Aapka inaam:</p>
+                <p class="text-lg font-extrabold brand-heading">${chosenPrize}</p>
               </div>
               <canvas id="scratchCanvas" class="absolute inset-0 w-full h-full cursor-pointer touch-none"></canvas>
             </div>
-            <p id="scratchHint" class="text-[10px] text-amber-200/80 mt-1.5">Inaam dekhne ke liye golden card par ungli ghisein (ya tap karein)</p>
-            <a href="${googleUrl}" target="_blank" class="royal-btn inline-block mt-2 px-4 py-1.5 rounded-xl bg-emerald-700 text-white font-bold text-[11px]">
-              Open Google Review ↗
-            </a>
+            <p id="scratchHint" class="text-[10px] muted-text mt-1.5">Inaam dekhne ke liye card par ungli ghisein (ya tap karein)</p>
+            <button type="button" onclick="continueToFinalLinks()" class="mt-2.5 w-full accent-btn py-2 rounded-xl font-bold text-xs">
+              Continue & View Links →
+            </button>
           </div>
         `;
 
@@ -591,17 +770,13 @@
         canvas.width = canvas.offsetWidth || 280;
         canvas.height = canvas.offsetHeight || 96;
 
-        const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
-        grad.addColorStop(0, "#bf953f");
-        grad.addColorStop(0.5, "#fcf6ba");
-        grad.addColorStop(1, "#aa7c11");
-        ctx.fillStyle = grad;
+        ctx.fillStyle = "#c88d86";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-        ctx.fillStyle = "#24050d";
-        ctx.font = "bold 14px sans-serif";
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 13px sans-serif";
         ctx.textAlign = "center";
-        ctx.fillText("✨ SCRATCH HERE ✨", canvas.width / 2, canvas.height / 2 + 5);
+        ctx.fillText("SCRATCH HERE", canvas.width / 2, canvas.height / 2 + 4);
 
         let scratched = 0, revealed = false;
         function scratchAt(x, y) {
@@ -615,7 +790,8 @@
             canvas.style.opacity = "0";
             canvas.style.transition = "opacity 0.4s";
             setTimeout(() => canvas.remove(), 400);
-            document.getElementById("scratchHint").textContent = "Counter par yeh screen dikhayein!";
+            document.getElementById("scratchHint").textContent = "Inaam unlock ho gaya!";
+            if (typeof onPrizeComplete === "function") onPrizeComplete(chosenPrize);
           }
         }
         canvas.addEventListener("mousemove", (e) => {
@@ -636,35 +812,49 @@
     }
 
     async function init() {
+      if (!db) return;
+      clearRuntimeError();
+
       const { data: settings, error: settingsErr } = await db.from("app_settings").select("*").eq("id", 1).maybeSingle();
+      if (settingsErr) showRuntimeError("app_settings Load Error: " + settingsErr.message);
       renderGlobalStrip(settings);
 
       if (isAdmin) {
-        applyCustomBackground("");
+        applyThemeAndFont({ theme_preset: "light_rose", font_preset: "default" });
         return renderAdminLogin(settings, settingsErr);
       }
+
       if (!cardId) {
-        app.innerHTML = wrapRoyalFrame(`<div class="text-center py-8"><h2 class="text-xl font-bold gold-text shahi-title">Royal Smart NFC</h2><p class="text-sm text-amber-100/75 mt-2">Kripya card ko phone se tap karein ya QR scan karein.</p></div>`);
+        applyThemeAndFont({ theme_preset: "light_rose", font_preset: "default" });
+        app.innerHTML = `<div class="text-center py-8"><h2 class="text-xl font-bold brand-heading">Royal VIP Smart Tap</h2><p class="text-sm muted-text mt-2">Kripya card ko phone se tap karein ya QR scan karein.</p></div>`;
         return;
       }
 
       const { data: card, error } = await db.from("cards").select("*").eq("card_id", cardId).single();
       if (error || !card) {
-        const errDetail = error ? `<p class="text-[11px] text-amber-200/70 mt-2 break-words">${error.message}</p>` : "";
-        app.innerHTML = wrapRoyalFrame(`<div class="text-center py-8 text-amber-300 font-semibold">Invalid Card ID (${cardId})${errDetail}</div>`);
+        applyThemeAndFont({ theme_preset: "light_rose", font_preset: "default" });
+        if (error) showRuntimeError("Card Load Error: " + error.message);
+        const errDetail = error ? `<p class="text-[11px] text-red-600 mt-2 break-words">${error.message}</p>` : "";
+        app.innerHTML = `<div class="text-center py-8 font-semibold">Invalid Card ID (${cardId})${errDetail}</div>`;
         return;
       }
 
-      applyCustomBackground(card.custom_bg_url || "");
+      applyThemeAndFont(card);
 
       if (card.status === "inactive") return renderActivationForm(card);
       if (card.expires_at && new Date() > new Date(card.expires_at)) return renderExpiredScreen(card);
 
       const newTaps = (card.total_taps || 0) + 1;
       card.total_taps = newTaps;
-      db.from("cards").update({ total_taps: newTaps }).eq("card_id", card.card_id).then();
+      db.from("cards").update({ total_taps: newTaps }).eq("card_id", card.card_id).then(({ error: tapErr }) => {
+        if (tapErr) showRuntimeError("Tap Counter Error: " + tapErr.message);
+      });
 
-      if (card.direct_google_mode === true && card.google_url) {
+      const visitState = readCardVisitState(card.card_id);
+      const isLowLockedToday = Boolean(visitState && visitState.type === "low" && visitState.isWithin24h);
+      const isAlreadyPos = Boolean(visitState && visitState.type === "positive");
+
+      if (!isLowLockedToday && !isAlreadyPos && card.direct_google_mode === true && card.google_url && isReviewActive(card)) {
         const nextClicks = (card.google_clicks || 0) + 1;
         db.from("cards").update({ google_clicks: nextClicks }).eq("card_id", card.card_id).then();
         window.location.href = card.google_url;
@@ -675,77 +865,81 @@
     }
 
     function renderActivationForm(card) {
-      app.innerHTML = wrapRoyalFrame(`
+      app.innerHTML = `
         <div class="text-center mb-3">
-          <span class="bg-amber-400/15 text-amber-200 text-[11px] px-3 py-1 rounded-full font-bold border border-amber-400/40 royal-font">CARD: ${card.card_id}</span>
-          <h1 class="text-xl font-bold mt-2 shahi-title gold-text">Activate Royal Stand</h1>
+          <span class="accent-badge text-[11px] px-3 py-1 rounded-full font-bold">CARD: ${card.card_id}</span>
+          <h1 class="text-xl font-bold mt-2 brand-heading">Activate Smart Card</h1>
+          <p class="text-[11px] muted-text mt-0.5">Pehle auto setup hoga, baad mein har cheez customize kar sakenge</p>
         </div>
         <form id="activateForm" class="space-y-2.5 text-xs max-h-[68vh] overflow-y-auto pr-1">
-          <div><label class="text-amber-200">Dukaan ka naam *</label><input required id="shop_name" placeholder="Jaise: Super Tailors, Kanpur" class="w-full mt-1 p-2.5 rounded-xl bg-black/50 border border-amber-500/35 text-white" /></div>
-          <div><label class="text-amber-200">Tagline / Sub-text</label><input id="tagline" value="Aapka swagat aur feedback hamare liye bahut khaas hai" class="w-full mt-1 p-2.5 rounded-xl bg-black/50 border border-amber-500/35 text-white" /></div>
+          <div><label class="font-medium">Dukaan ka naam *</label><input required id="shop_name" placeholder="Jaise: Cafe Royal" class="w-full mt-1 p-2.5 rounded-xl smart-box" /></div>
+          <div><label class="font-medium">Tagline / Sub-text</label><input id="tagline" value="${UI_TEXT.hinglish.defaultTagline}" class="w-full mt-1 p-2.5 rounded-xl smart-box" /></div>
+
+          <div class="grid grid-cols-3 gap-1.5">
+            <div><label class="text-[11px] font-medium">Plan Years</label><input id="plan_y" type="number" min="0" value="1" class="w-full mt-1 p-2 rounded-xl smart-box text-center" /></div>
+            <div><label class="text-[11px] font-medium">Plan Months</label><input id="plan_m" type="number" min="0" value="0" class="w-full mt-1 p-2 rounded-xl smart-box text-center" /></div>
+            <div><label class="text-[11px] font-medium">Plan Days</label><input id="plan_d" type="number" min="0" value="0" class="w-full mt-1 p-2 rounded-xl smart-box text-center" /></div>
+          </div>
+
           <div class="grid grid-cols-2 gap-2">
             <div>
-              <label class="text-amber-200">Category *</label>
-              <select id="category" class="w-full mt-1 p-2.5 rounded-xl bg-[#1c040b] border border-amber-500/35 text-white">
+              <label class="font-medium">Category</label>
+              <select id="category" class="w-full mt-1 p-2.5 rounded-xl smart-box">
                 <option value="GeneralShop" selected>General Shop</option>
                 <option value="Tailor">Tailor / Boutique</option>
                 <option value="Salon">Salon / Parlour</option>
-                <option value="Garments">Garments / Showroom</option>
+                <option value="Garments">Garments</option>
                 <option value="CafeRestaurant">Cafe / Restaurant</option>
               </select>
             </div>
             <div>
-              <label class="text-amber-200">Validity *</label>
-              <select id="validity_years" class="w-full mt-1 p-2.5 rounded-xl bg-[#1c040b] border border-amber-500/35 text-amber-200 font-semibold">
-                <option value="5" selected>5 Years</option>
-                <option value="1">1 Year</option>
-                <option value="2">2 Years</option>
-                <option value="3">3 Years</option>
+              <label class="font-medium">Theme Preset</label>
+              <select id="theme_preset" class="w-full mt-1 p-2.5 rounded-xl smart-box">
+                <option value="light_rose" selected>Energetic Light (Default)</option>
+                <option value="dark_gold">Modern Dark</option>
+                <option value="royal_maroon">Royal Maroon</option>
               </select>
             </div>
           </div>
-          <div><label class="text-amber-200">Google Review Link *</label><input required id="google_url" placeholder="https://g.page/r/..." class="w-full mt-1 p-2.5 rounded-xl bg-black/50 border border-amber-500/35 text-white" /></div>
-          <div><label class="text-amber-200">Owner WhatsApp *</label><input required id="whatsapp" type="tel" placeholder="9876543210" class="w-full mt-1 p-2.5 rounded-xl bg-black/50 border border-amber-500/35 text-white" /></div>
-          <div><label class="gold-text font-bold royal-font">Owner Private PIN (4 Digit) *</label><input required id="owner_pin" maxlength="4" pattern="[0-9]{4}" inputmode="numeric" placeholder="1111" class="w-full mt-1 p-2.5 rounded-xl bg-black/70 border border-amber-400/60 text-amber-200 font-bold text-center" /></div>
 
-          <div class="royal-box p-3 rounded-xl space-y-2">
-            <p class="font-bold gold-text royal-font">🎛️ Features ON / OFF Control:</p>
-            <label class="flex items-center justify-between"><span>💬 WhatsApp Button</span><input type="checkbox" id="show_wa_btn" checked class="accent-amber-400 w-4 h-4" /></label>
-            <label class="flex items-center justify-between"><span>📇 Save Contact Button</span><input type="checkbox" id="show_vcard_btn" checked class="accent-amber-400 w-4 h-4" /></label>
-            <label class="flex items-center justify-between"><span>🟢 Open/Closed Badge</span><input type="checkbox" id="show_open_badge" class="accent-amber-400 w-4 h-4" /></label>
-            <label class="flex items-center justify-between"><span>📝 Appointment / Inquiry Form</span><input type="checkbox" id="show_inquiry_btn" class="accent-amber-400 w-4 h-4" /></label>
-            <label class="flex items-center justify-between"><span>💳 UPI Payment Button</span><input type="checkbox" id="show_upi_btn" class="accent-amber-400 w-4 h-4" /></label>
-            <input id="upi_id" placeholder="UPI ID (jaise: shop@okicici)" class="w-full p-2 rounded-lg bg-black/60 border border-amber-500/30 text-white" />
-            <label class="flex items-center justify-between text-rose-300"><span>⚡ Direct Google Mode</span><input type="checkbox" id="direct_google_mode" class="accent-amber-400 w-4 h-4" /></label>
+          <div><label class="font-medium">Google Review Link *</label><input required id="google_url" placeholder="https://g.page/r/..." class="w-full mt-1 p-2.5 rounded-xl smart-box" /></div>
+          <div><label class="font-medium">Owner WhatsApp *</label><input required id="whatsapp" type="tel" placeholder="9876543210" class="w-full mt-1 p-2.5 rounded-xl smart-box" /></div>
+          <div><label class="font-bold">Owner Private PIN (4 Digit) *</label><input required id="owner_pin" maxlength="4" pattern="[0-9]{4}" inputmode="numeric" value="1111" class="w-full mt-1 p-2.5 rounded-xl smart-box font-bold text-center" /></div>
+
+          <div class="smart-box p-3 rounded-xl space-y-2">
+            <p class="font-bold">Features ON / OFF Control:</p>
+            <label class="flex items-center justify-between"><span>Google Protection / Review</span><input type="checkbox" id="show_review_section" checked class="w-4 h-4" /></label>
+            <label class="flex items-center justify-between"><span>WhatsApp Button</span><input type="checkbox" id="show_wa_btn" checked class="w-4 h-4" /></label>
+            <label class="flex items-center justify-between"><span>Save Contact (vCard)</span><input type="checkbox" id="show_vcard_btn" checked class="w-4 h-4" /></label>
+            <label class="flex items-center justify-between"><span>Open / Closed Badge</span><input type="checkbox" id="show_open_badge" class="w-4 h-4" /></label>
+            <label class="flex items-center justify-between"><span>Inquiry / Appointment Form</span><input type="checkbox" id="show_inquiry_btn" class="w-4 h-4" /></label>
+            <label class="flex items-center justify-between"><span>UPI Payment Button</span><input type="checkbox" id="show_upi_btn" class="w-4 h-4" /></label>
+            <input id="upi_id" placeholder="UPI ID (jaise: shop@okicici)" class="w-full p-2 rounded-lg smart-box" />
+            <label class="flex items-center justify-between"><span>Direct Google Mode</span><input type="checkbox" id="direct_google_mode" class="w-4 h-4" /></label>
           </div>
 
-          <div class="royal-box p-3 rounded-xl space-y-1.5">
-            <p class="font-bold gold-text royal-font">📢 Special Sale / Offer:</p>
-            <label class="flex items-center justify-between"><span>Offer box dikhayein</span><input type="checkbox" id="show_offer" class="accent-amber-400 w-4 h-4" /></label>
-            <input id="offer_badge" value="📢 Special Sale / Offer" placeholder="Upar ka badge/title" class="w-full p-2 rounded-lg bg-black/60 border border-amber-500/30 text-white" />
-            <input id="offer_text" placeholder="Jaise: 15% sale chal rahi hai!" class="w-full p-2 rounded-lg bg-black/60 border border-amber-500/30 text-white" />
-          </div>
-
-          <div class="royal-box p-3 rounded-xl space-y-1.5">
-            <p class="font-bold gold-text royal-font">🎁 5⭐ Reward Game aur Chance (%):</p>
-            <select id="reward_mode" class="w-full p-2 rounded-lg bg-[#1c040b] border border-amber-500/35 text-amber-200">
-              <option value="none" selected>OFF</option>
-              <option value="wheel">🎡 Spin Wheel</option>
-              <option value="scratch">🪙 Scratch Card</option>
+          <div class="smart-box p-3 rounded-xl space-y-1.5">
+            <p class="font-bold">Offer & Reward:</p>
+            <label class="flex items-center justify-between"><span>Offer notice dikhayein</span><input type="checkbox" id="show_offer" class="w-4 h-4" /></label>
+            <input id="offer_text" placeholder="Jaise: 15% discount on first visit" class="w-full p-2 rounded-lg smart-box" />
+            <select id="reward_mode" class="w-full p-2 rounded-lg smart-box">
+              <option value="none" selected>Reward Game: OFF</option>
+              <option value="wheel">Spin Wheel</option>
+              <option value="scratch">Scratch Card</option>
             </select>
             <div id="actRewardBuilder"></div>
           </div>
 
           <div>
-            <label class="font-semibold gold-text royal-font block mb-1.5">✨ Custom Links:</label>
+            <label class="font-bold block mb-1.5">Custom Links:</label>
             <div id="activateLinksBuilder"></div>
           </div>
 
-          <button type="submit" class="w-full gold-foil text-slate-950 font-extrabold py-3 rounded-xl mt-2 uppercase tracking-wider royal-font shadow-lg">
-            Activate Royal Card
+          <button type="submit" class="w-full accent-btn font-bold py-3 rounded-xl mt-2 uppercase tracking-wider shadow">
+            Activate Card
           </button>
         </form>
-      `);
+      `;
 
       const getSmartLinksValue = createLinkBuilderUI("activateLinksBuilder", "");
       const getRewardJson = createRewardBuilderUI("actRewardBuilder", "");
@@ -753,18 +947,25 @@
       document.getElementById("activateForm").onsubmit = async (e) => {
         e.preventDefault();
         const now = new Date();
-        const years = parseInt(document.getElementById("validity_years").value, 10) || 5;
-        const expiryDate = new Date();
-        expiryDate.setFullYear(now.getFullYear() + years);
+        const expiryIso = computeExpiryFromYMD(
+          document.getElementById("plan_y").value,
+          document.getElementById("plan_m").value,
+          document.getElementById("plan_d").value
+        );
 
         const { error } = await db.from("cards").update({
           status: "active",
           shop_name: document.getElementById("shop_name").value.trim(),
           tagline: document.getElementById("tagline").value.trim() || UI_TEXT.hinglish.defaultTagline,
           category: document.getElementById("category").value,
+          theme_preset: document.getElementById("theme_preset").value || "light_rose",
+          font_preset: "default",
+          logo_url: null,
+          custom_bg_url: null,
           google_url: document.getElementById("google_url").value.trim(),
           whatsapp: document.getElementById("whatsapp").value.trim(),
-          owner_pin: document.getElementById("owner_pin").value.trim(),
+          owner_pin: document.getElementById("owner_pin").value.trim() || "1111",
+          show_review_section: document.getElementById("show_review_section").checked,
           show_wa_btn: document.getElementById("show_wa_btn").checked,
           show_vcard_btn: document.getElementById("show_vcard_btn").checked,
           show_open_badge: document.getElementById("show_open_badge").checked,
@@ -774,59 +975,133 @@
           upi_id: document.getElementById("upi_id").value.trim() || null,
           direct_google_mode: document.getElementById("direct_google_mode").checked,
           show_offer: document.getElementById("show_offer").checked,
-          offer_badge: document.getElementById("offer_badge").value.trim() || "📢 Special Sale / Offer",
           offer_text: document.getElementById("offer_text").value.trim() || null,
           reward_mode: document.getElementById("reward_mode").value,
           reward_items_json: getRewardJson(),
           smart_links: getSmartLinksValue(),
           activated_at: now.toISOString(),
-          expires_at: expiryDate.toISOString(),
+          expires_at: expiryIso,
           total_taps: 0,
           google_clicks: 0,
           blocked_reviews: 0
         }).eq("card_id", card.card_id);
 
-        if (error) alert("Error: " + error.message);
-        else location.reload();
+        if (runDbError("Activate Card Error", error)) return;
+        location.reload();
       };
     }
 
-    function renderCustomerHub(card) {
-      const t = UI_TEXT[currentLang] || UI_TEXT.hinglish;
-      const sampleReview = generateSmartReview(card);
-      const activeRewardMode = card.reward_mode && card.reward_mode !== "none" ? card.reward_mode : "none";
+    function renderLowRatingLockedScreen(card, t, alreadySent = false) {
+      app.innerHTML = `
+        <div class="text-center">
+          ${renderShopLogoCrest(card)}
+          <h1 class="text-xl font-extrabold mt-2.5 brand-heading">${card.shop_name}</h1>
+        </div>
 
-      const socialButtons = [];
-      if (card.show_upi_btn && card.upi_id) {
-        const upiUrl = `upi://pay?pa=${encodeURIComponent(card.upi_id)}&pn=${encodeURIComponent(card.shop_name)}&cu=INR`;
-        socialButtons.push(`<a href="${upiUrl}" class="royal-btn block w-full text-center gold-foil text-[#24050d] py-2.5 rounded-xl font-extrabold text-sm">💳 Pay via UPI / GPay / PhonePe</a>`);
-      }
-      if (card.whatsapp && card.show_wa_btn !== false) {
-        const cleanWa = card.whatsapp.replace(/\D/g, "").slice(-10);
-        socialButtons.push(`<a href="https://wa.me/91${cleanWa}?text=Hello%20${encodeURIComponent(card.shop_name)}" target="_blank" class="royal-btn block w-full text-center bg-gradient-to-r from-emerald-800 to-emerald-600 text-white py-2.5 rounded-xl font-semibold text-sm">${t.waBtn}</a>`);
-      }
-      if (card.smart_links) {
-        card.smart_links.split("\n").forEach(line => {
-          const btnHtml = buildSmartButton(line);
-          if (btnHtml) socialButtons.push(btnHtml);
+        <div id="complaintSection" class="${alreadySent ? 'hidden' : ''} mt-4 smart-box rounded-2xl p-4">
+          <p class="text-xs font-bold mb-1">${t.privTitle}</p>
+          <p class="text-xs muted-text mb-2">${t.privDesc}</p>
+          <textarea id="feedbackText" rows="3" placeholder="${t.privPlaceholder}" class="w-full p-2.5 text-sm rounded-xl smart-box"></textarea>
+          <button onclick="submitLockedComplaint()" class="w-full bg-emerald-700 text-white font-bold py-2.5 rounded-xl mt-2.5 text-sm">${t.privBtn}</button>
+        </div>
+
+        <div id="lowThankYouBox" class="${alreadySent ? '' : 'hidden'} mt-4 smart-box rounded-2xl p-5 text-center">
+          <p class="text-lg font-extrabold brand-heading">${t.lowDoneTitle}</p>
+          <p class="text-xs muted-text mt-1.5">${t.lowDoneMsg}</p>
+        </div>
+      `;
+
+      window.submitLockedComplaint = async () => {
+        const msg = document.getElementById("feedbackText").value.trim();
+        if (!msg) return alert("Message likhein");
+        const nextBlocked = (card.blocked_reviews || 0) + 1;
+        card.blocked_reviews = nextBlocked;
+        db.from("cards").update({ blocked_reviews: nextBlocked }).eq("card_id", card.card_id).then(({ error }) => {
+          if (error) showRuntimeError("Blocked Count Error: " + error.message);
         });
-      }
-      if (card.show_inquiry_btn) {
-        socialButtons.push(`<button onclick="toggleInquiryBox()" class="royal-btn block w-full text-center bg-gradient-to-r from-purple-900 to-indigo-800 text-white py-2.5 rounded-xl font-semibold text-sm">${t.inqBtn}</button>`);
-      }
-      if (card.show_vcard_btn !== false && card.whatsapp) {
-        socialButtons.push(`<button onclick="downloadVCard()" class="royal-btn block w-full text-center bg-black/65 text-amber-200 py-2.5 rounded-xl font-semibold text-sm">${t.vcardBtn}</button>`);
-      }
 
-      app.innerHTML = wrapRoyalFrame(`
-        <div class="flex justify-between items-center mb-1.5">
+        saveCardVisitState(card.card_id, { type: "low", complaintSent: true });
+        document.getElementById("complaintSection").classList.add("hidden");
+        document.getElementById("lowThankYouBox").classList.remove("hidden");
+
+        const phone = (card.whatsapp || "").replace(/\D/g, "").slice(-10);
+        if (phone) {
+          window.open(`https://wa.me/91${phone}?text=${encodeURIComponent(`Feedback for ${card.shop_name}: ${msg}`)}`, "_blank");
+        }
+      };
+    }
+
+    function renderFinalPositiveScreen(card, t, wonPrize = "") {
+      const actionButtons = buildShopLinksList(card, t);
+      const prizeHtml = wonPrize
+        ? `<div class="mt-3 smart-box rounded-xl p-2.5 text-center"><span class="text-[11px] muted-text block">${t.wonCouponLabel}</span><b class="text-sm font-extrabold brand-heading">${wonPrize}</b></div>`
+        : "";
+
+      app.innerHTML = `
+        <div class="text-center">
+          ${renderShopLogoCrest(card)}
+          <h1 class="text-2xl font-extrabold mt-2.5 brand-heading">${t.finalPosTitle}</h1>
+          <p class="text-xs font-semibold mt-0.5">${card.shop_name}</p>
+          <p class="text-xs muted-text mt-1">${t.finalPosSub}</p>
+        </div>
+
+        ${prizeHtml}
+
+        <div id="inquiryBox" class="hidden mt-4 smart-box rounded-2xl p-4 space-y-2">
+          <p class="text-xs font-bold">${t.inqTitle}</p>
+          <input id="inqName" placeholder="${t.inqName}" class="w-full p-2 text-xs rounded-lg smart-box" />
+          <input id="inqNote" placeholder="${t.inqNote}" class="w-full p-2 text-xs rounded-lg smart-box" />
+          <button onclick="sendInquiryWhatsApp()" class="w-full accent-btn font-bold py-2 rounded-xl text-xs">${t.inqSend}</button>
+        </div>
+
+        ${actionButtons.length > 0 ? `<div class="mt-4 space-y-2">${actionButtons.join("")}</div>` : ""}
+
+        <div class="mt-5 pt-3 border-t flex justify-between items-center text-[10px] muted-text">
+          <span>ROYAL VIP SMART TAP</span>
+          <button onclick="openOwnerStats()" class="font-semibold hover:underline">Owner Stats 🔒</button>
+        </div>
+      `;
+
+      window.toggleInquiryBox = () => document.getElementById("inquiryBox").classList.toggle("hidden");
+      window.sendInquiryWhatsApp = () => {
+        const n = document.getElementById("inqName").value.trim();
+        const note = document.getElementById("inqNote").value.trim();
+        if (!n || !note) return alert("Naam aur kaam likhein");
+        const phone = card.whatsapp.replace(/\D/g, "").slice(-10);
+        window.open(`https://wa.me/91${phone}?text=${encodeURIComponent(`Inquiry for ${card.shop_name}\nName: ${n}\nNote: ${note}`)}`, "_blank");
+      };
+      window.downloadVCard = () => {
+        const phone = card.whatsapp.replace(/\D/g, "").slice(-10);
+        const vcard = `BEGIN:VCARD\nVERSION:3.0\nFN:${card.shop_name}\nTEL;TYPE=CELL:+91${phone}\nURL:${window.location.href}\nEND:VCARD`;
+        const blob = new Blob([vcard], { type: "text/vcard" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = `${card.shop_name.replace(/\s+/g, "_")}.vcf`;
+        a.click();
+      };
+      window.openOwnerStats = () => {
+        const enteredPin = prompt("4-digit Owner PIN dalein:");
+        if (enteredPin === null) return;
+        if (enteredPin === (card.owner_pin || "1111")) renderOwnerDashboard(card);
+        else alert("Galat PIN!");
+      };
+    }
+
+    function renderReturningPositiveScreen(card, t, visitState) {
+      const activeRewardMode = getActiveRewardMode(card);
+      const showOffer = isOfferActive(card);
+      const actionButtons = buildShopLinksList(card, t);
+      const savedPrize = (visitState && visitState.wonPrize) ? visitState.wonPrize : "";
+
+      app.innerHTML = `
+        <div class="flex justify-between items-center mb-2">
           ${card.show_open_badge ? `
-            <span class="text-[10px] px-2.5 py-0.5 rounded-full font-bold border ${card.is_shop_open !== false ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40' : 'bg-red-500/20 text-red-300 border-red-400/40'}">
+            <span class="text-[10px] px-2.5 py-0.5 rounded-full font-bold ${card.is_shop_open !== false ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'}">
               ${card.is_shop_open !== false ? t.openNow : t.closedNow}
             </span>
           ` : `<span></span>`}
-          <select onchange="changeLanguage(this.value)" class="text-[10px] px-2 py-0.5 rounded-full bg-[#1c040b] border border-amber-400/40 text-amber-200 font-bold">
-            <option value="hinglish" ${currentLang === 'hinglish' ? 'selected' : ''}>Hinglish (Main)</option>
+          <select onchange="changeLanguage(this.value)" class="text-[10px] px-2 py-0.5 rounded-full smart-box font-semibold">
+            <option value="hinglish" ${currentLang === 'hinglish' ? 'selected' : ''}>Hinglish</option>
             <option value="hi" ${currentLang === 'hi' ? 'selected' : ''}>हिंदी</option>
             <option value="en" ${currentLang === 'en' ? 'selected' : ''}>English</option>
             <option value="ur" ${currentLang === 'ur' ? 'selected' : ''}>اردو</option>
@@ -836,62 +1111,168 @@
 
         <div class="text-center">
           ${renderShopLogoCrest(card)}
-          <div class="flex items-center justify-center gap-2 mt-2.5 opacity-80">
-            <span class="h-[1px] w-10 bg-gradient-to-r from-transparent to-amber-300"></span>
-            <span class="text-amber-300 text-xs">❖</span>
-            <span class="h-[1px] w-10 bg-gradient-to-l from-transparent to-amber-300"></span>
-          </div>
-          <h1 class="text-2xl font-extrabold mt-1 locked-shop-name leading-snug">${card.shop_name}</h1>
-          <p class="text-[11px] tracking-wide text-amber-200/80 mt-1 font-medium">${card.tagline || t.defaultTagline}</p>
+          <h1 class="text-2xl font-extrabold mt-2.5 brand-heading leading-snug">${card.shop_name}</h1>
+          <p class="text-xs muted-text mt-1">${card.tagline || t.defaultTagline}</p>
         </div>
 
-        ${(card.show_offer === true && card.offer_text) ? `
-          <div class="mt-3.5 bg-gradient-to-r from-amber-500/20 via-yellow-400/20 to-amber-500/20 border border-amber-300/60 rounded-2xl p-3 text-center shadow-lg">
-            <span class="text-[10px] uppercase tracking-wider gold-foil text-[#24050d] font-extrabold px-3 py-0.5 rounded-full">${card.offer_badge || '📢 Special Sale / Offer'}</span>
-            <p class="text-sm font-bold text-amber-100 mt-1.5 leading-relaxed">${card.offer_text}</p>
+        ${showOffer ? `
+          <div class="mt-3.5 smart-box rounded-2xl p-3 text-center">
+            <span class="text-[10px] uppercase tracking-wider accent-badge font-bold px-2.5 py-0.5 rounded-full">${card.offer_badge || 'Special Sale / Offer'}</span>
+            <p class="text-sm font-bold mt-1.5">${card.offer_text}</p>
           </div>
         ` : ""}
 
-        <div class="mt-4 royal-box rounded-2xl p-4 text-center">
-          <p class="text-sm font-semibold text-amber-100 mb-3">${t.ratePrompt}</p>
-          <div class="flex justify-center gap-2.5 text-4xl">
-            <button onclick="handleStar(1)" class="hover:scale-125 active:scale-95 transition">⭐</button>
-            <button onclick="handleStar(2)" class="hover:scale-125 active:scale-95 transition">⭐</button>
-            <button onclick="handleStar(3)" class="hover:scale-125 active:scale-95 transition">⭐</button>
-            <button onclick="handleStar(4)" class="hover:scale-125 active:scale-95 transition">⭐</button>
-            <button onclick="handleStar(5)" class="hover:scale-125 active:scale-95 transition">⭐</button>
+        ${savedPrize ? `
+          <div class="mt-3 smart-box rounded-xl p-2.5 text-center">
+            <span class="text-[11px] muted-text block">${t.wonCouponLabel}</span>
+            <b class="text-sm font-extrabold brand-heading">${savedPrize}</b>
           </div>
-          <p class="text-[10px] text-amber-200/75 mt-3">${t.rateHint}</p>
+        ` : ""}
+
+        <div id="rewardGameArea"></div>
+
+        <div id="inquiryBox" class="hidden mt-4 smart-box rounded-2xl p-4 space-y-2">
+          <p class="text-xs font-bold">${t.inqTitle}</p>
+          <input id="inqName" placeholder="${t.inqName}" class="w-full p-2 text-xs rounded-lg smart-box" />
+          <input id="inqNote" placeholder="${t.inqNote}" class="w-full p-2 text-xs rounded-lg smart-box" />
+          <button onclick="sendInquiryWhatsApp()" class="w-full accent-btn font-bold py-2 rounded-xl text-xs">${t.inqSend}</button>
         </div>
 
-        <div id="privateFeedbackBox" class="hidden mt-4 vip-private rounded-2xl p-4">
-          <p class="text-xs text-amber-300 font-bold mb-1.5">${t.privTitle}</p>
-          <p class="text-xs text-amber-100/90 leading-relaxed mb-2.5">${t.privDesc}</p>
-          <textarea id="feedbackText" rows="2" placeholder="${t.privPlaceholder}" class="w-full p-2.5 text-sm rounded-xl bg-black/60 border border-amber-400/40 text-white focus:outline-none"></textarea>
-          <button onclick="sendWhatsAppFeedback()" class="royal-btn w-full bg-gradient-to-r from-emerald-700 to-green-600 text-white font-bold py-2.5 rounded-xl mt-2.5 text-sm">${t.privBtn}</button>
+        ${actionButtons.length > 0 ? `<div class="mt-4 space-y-2" id="socialBox">${actionButtons.join("")}</div>` : ""}
+
+        <div class="mt-5 pt-3 border-t flex justify-between items-center text-[10px] muted-text">
+          <span>ROYAL VIP SMART TAP</span>
+          <button onclick="openOwnerStats()" class="font-semibold hover:underline">Owner Stats 🔒</button>
+        </div>
+      `;
+
+      if (activeRewardMode !== "none") {
+        initRewardGame(activeRewardMode, card.reward_items_json, card.google_url || "", (prizeLabel) => {
+          saveCardVisitState(card.card_id, { type: "positive", wonPrize: prizeLabel });
+        });
+      }
+
+      window.continueToFinalLinks = () => {
+        const latestState = readCardVisitState(card.card_id) || visitState || {};
+        renderFinalPositiveScreen(card, t, latestState.wonPrize || savedPrize);
+      };
+      window.changeLanguage = (lang) => {
+        currentLang = lang;
+        renderReturningPositiveScreen(card, UI_TEXT[lang] || UI_TEXT.hinglish, visitState);
+      };
+      window.toggleInquiryBox = () => document.getElementById("inquiryBox").classList.toggle("hidden");
+      window.sendInquiryWhatsApp = () => {
+        const n = document.getElementById("inqName").value.trim();
+        const note = document.getElementById("inqNote").value.trim();
+        if (!n || !note) return alert("Naam aur kaam likhein");
+        const phone = card.whatsapp.replace(/\D/g, "").slice(-10);
+        window.open(`https://wa.me/91${phone}?text=${encodeURIComponent(`Inquiry for ${card.shop_name}\nName: ${n}\nNote: ${note}`)}`, "_blank");
+      };
+      window.downloadVCard = () => {
+        const phone = card.whatsapp.replace(/\D/g, "").slice(-10);
+        const vcard = `BEGIN:VCARD\nVERSION:3.0\nFN:${card.shop_name}\nTEL;TYPE=CELL:+91${phone}\nURL:${window.location.href}\nEND:VCARD`;
+        const blob = new Blob([vcard], { type: "text/vcard" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = `${card.shop_name.replace(/\s+/g, "_")}.vcf`;
+        a.click();
+      };
+      window.openOwnerStats = () => {
+        const enteredPin = prompt("4-digit Owner PIN dalein:");
+        if (enteredPin === null) return;
+        if (enteredPin === (card.owner_pin || "1111")) renderOwnerDashboard(card);
+        else alert("Galat PIN!");
+      };
+    }
+
+    function renderCustomerHub(card) {
+      const t = UI_TEXT[currentLang] || UI_TEXT.hinglish;
+      const visitState = readCardVisitState(card.card_id);
+
+      if (visitState && visitState.type === "positive") {
+        return renderReturningPositiveScreen(card, t, visitState);
+      }
+
+      if (visitState && visitState.type === "low" && visitState.isWithin24h) {
+        return renderLowRatingLockedScreen(card, t, Boolean(visitState.complaintSent));
+      }
+
+      const sampleReview = generateSmartReview(card);
+      const activeRewardMode = getActiveRewardMode(card);
+      const showReview = isReviewActive(card);
+      const showOffer = isOfferActive(card);
+      const actionButtons = buildShopLinksList(card, t);
+      let wonCouponText = "";
+
+      app.innerHTML = `
+        <div class="flex justify-between items-center mb-2">
+          ${card.show_open_badge ? `
+            <span class="text-[10px] px-2.5 py-0.5 rounded-full font-bold ${card.is_shop_open !== false ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'}">
+              ${card.is_shop_open !== false ? t.openNow : t.closedNow}
+            </span>
+          ` : `<span></span>`}
+          <select onchange="changeLanguage(this.value)" class="text-[10px] px-2 py-0.5 rounded-full smart-box font-semibold">
+            <option value="hinglish" ${currentLang === 'hinglish' ? 'selected' : ''}>Hinglish</option>
+            <option value="hi" ${currentLang === 'hi' ? 'selected' : ''}>हिंदी</option>
+            <option value="en" ${currentLang === 'en' ? 'selected' : ''}>English</option>
+            <option value="ur" ${currentLang === 'ur' ? 'selected' : ''}>اردو</option>
+            <option value="pa" ${currentLang === 'pa' ? 'selected' : ''}>ਪੰਜਾਬੀ</option>
+          </select>
         </div>
 
-        <div id="copyToast" class="hidden mt-4 vip-success rounded-2xl p-4 text-center">
-          <p class="font-bold text-sm text-amber-300 royal-font">✨ ${t.posTitle} ✨</p>
-          <p class="text-xs text-emerald-100 mt-1 leading-relaxed">${activeRewardMode !== "none" ? t.posDescGame : t.posDescDirect}</p>
+        <div class="text-center">
+          ${renderShopLogoCrest(card)}
+          <h1 class="text-2xl font-extrabold mt-2.5 brand-heading leading-snug">${card.shop_name}</h1>
+          <p class="text-xs muted-text mt-1">${card.tagline || t.defaultTagline}</p>
+        </div>
+
+        ${showOffer ? `
+          <div class="mt-3.5 smart-box rounded-2xl p-3 text-center">
+            <span class="text-[10px] uppercase tracking-wider accent-badge font-bold px-2.5 py-0.5 rounded-full">${card.offer_badge || 'Special Sale / Offer'}</span>
+            <p class="text-sm font-bold mt-1.5">${card.offer_text}</p>
+          </div>
+        ` : ""}
+
+        ${showReview ? `
+          <div id="starBox" class="mt-4 smart-box rounded-2xl p-4 text-center">
+            <p class="text-sm font-semibold mb-3">${t.ratePrompt}</p>
+            <div class="flex justify-center gap-2 text-3xl">
+              <button onclick="handleStar(1)" class="hover:scale-110 transition">⭐</button>
+              <button onclick="handleStar(2)" class="hover:scale-110 transition">⭐</button>
+              <button onclick="handleStar(3)" class="hover:scale-110 transition">⭐</button>
+              <button onclick="handleStar(4)" class="hover:scale-110 transition">⭐</button>
+              <button onclick="handleStar(5)" class="hover:scale-110 transition">⭐</button>
+            </div>
+            <p class="text-[10px] muted-text mt-2.5">${t.rateHint}</p>
+          </div>
+        ` : ""}
+
+        <div id="copyToast" class="hidden mt-4 smart-box rounded-2xl p-4 text-center">
+          <p class="font-bold text-sm brand-heading">${t.posTitle}</p>
+          <p class="text-xs muted-text mt-1">${activeRewardMode !== "none" ? t.posDescGame : t.posDescDirect}</p>
           <div id="rewardGameArea"></div>
-          ${activeRewardMode === "none" ? `<div class="flex justify-center mt-3"><div class="w-7 h-7 rounded-full glow-spinner"></div></div>` : ""}
+          ${activeRewardMode === "none" ? `
+            <div class="flex justify-center mt-3"><div class="w-7 h-7 rounded-full glow-spinner"></div></div>
+            <button type="button" onclick="continueToFinalLinks()" class="mt-3 w-full accent-btn py-2 rounded-xl font-bold text-xs">
+              View All Links & Thank You →
+            </button>
+          ` : ""}
         </div>
 
-        <div id="inquiryBox" class="hidden mt-4 royal-box rounded-2xl p-4 space-y-2">
-          <p class="text-xs font-bold gold-text royal-font">${t.inqTitle}</p>
-          <input id="inqName" placeholder="${t.inqName}" class="w-full p-2 text-xs rounded-lg bg-black/60 border border-amber-500/30 text-white" />
-          <input id="inqNote" placeholder="${t.inqNote}" class="w-full p-2 text-xs rounded-lg bg-black/60 border border-amber-500/30 text-white" />
-          <button onclick="sendInquiryWhatsApp()" class="royal-btn w-full gold-foil text-[#24050d] font-bold py-2 rounded-xl text-xs">${t.inqSend}</button>
+        <div id="inquiryBox" class="hidden mt-4 smart-box rounded-2xl p-4 space-y-2">
+          <p class="text-xs font-bold">${t.inqTitle}</p>
+          <input id="inqName" placeholder="${t.inqName}" class="w-full p-2 text-xs rounded-lg smart-box" />
+          <input id="inqNote" placeholder="${t.inqNote}" class="w-full p-2 text-xs rounded-lg smart-box" />
+          <button onclick="sendInquiryWhatsApp()" class="w-full accent-btn font-bold py-2 rounded-xl text-xs">${t.inqSend}</button>
         </div>
 
-        ${socialButtons.length > 0 ? `<div class="mt-4 space-y-2" id="socialBox">${socialButtons.join("")}</div>` : ""}
+        ${actionButtons.length > 0 ? `<div class="mt-4 space-y-2" id="socialBox">${actionButtons.join("")}</div>` : ""}
 
-        <div class="mt-5 pt-3 border-t border-amber-500/25 flex justify-between items-center text-[10px] text-amber-200/65 royal-font">
-          <span>❖ ROYAL SMART NFC</span>
-          <button onclick="openOwnerStats()" class="hover:text-amber-300 transition">Owner Stats 🔒</button>
+        <div class="mt-5 pt-3 border-t flex justify-between items-center text-[10px] muted-text">
+          <span>ROYAL VIP SMART TAP</span>
+          <button onclick="openOwnerStats()" class="font-semibold hover:underline">Owner Stats 🔒</button>
         </div>
-      `);
+      `;
 
       window.changeLanguage = (lang) => {
         currentLang = lang;
@@ -920,36 +1301,46 @@
         a.click();
       };
 
-      window.handleStar = async (stars) => {
-        if (stars >= 4) {
-          document.getElementById("privateFeedbackBox").classList.add("hidden");
-          if (document.getElementById("socialBox")) document.getElementById("socialBox").classList.add("opacity-30");
-          try { await navigator.clipboard.writeText(sampleReview); } catch (e) {}
-          document.getElementById("copyToast").classList.remove("hidden");
-
-          const nextClicks = (card.google_clicks || 0) + 1;
-          card.google_clicks = nextClicks;
-          db.from("cards").update({ google_clicks: nextClicks }).eq("card_id", card.card_id).then();
-
-          if (activeRewardMode !== "none") {
-            initRewardGame(activeRewardMode, card.reward_items_json, card.google_url);
-            setTimeout(() => { window.open(card.google_url, "_blank"); }, 900);
-          } else {
-            setTimeout(() => { window.location.href = card.google_url; }, 1500);
-          }
-        } else {
-          document.getElementById("privateFeedbackBox").classList.remove("hidden");
-        }
+      window.continueToFinalLinks = () => {
+        saveCardVisitState(card.card_id, { type: "positive", wonPrize: wonCouponText });
+        renderFinalPositiveScreen(card, t, wonCouponText);
       };
 
-      window.sendWhatsAppFeedback = async () => {
-        const msg = document.getElementById("feedbackText").value.trim();
-        if (!msg) return alert("Message likhein");
-        const nextBlocked = (card.blocked_reviews || 0) + 1;
-        card.blocked_reviews = nextBlocked;
-        db.from("cards").update({ blocked_reviews: nextBlocked }).eq("card_id", card.card_id).then();
-        const phone = card.whatsapp.replace(/\D/g, "").slice(-10);
-        window.open(`https://wa.me/91${phone}?text=${encodeURIComponent(`Feedback for ${card.shop_name}: ${msg}`)}`, "_blank");
+      window.handleStar = async (stars) => {
+        if (stars <= 3) {
+          saveCardVisitState(card.card_id, { type: "low", complaintSent: false });
+          renderLowRatingLockedScreen(card, t, false);
+          return;
+        }
+
+        saveCardVisitState(card.card_id, { type: "positive", wonPrize: "" });
+        const starBox = document.getElementById("starBox");
+        if (starBox) starBox.classList.add("hidden");
+        try { await navigator.clipboard.writeText(sampleReview); } catch (e) {}
+        document.getElementById("copyToast").classList.remove("hidden");
+
+        const nextClicks = (card.google_clicks || 0) + 1;
+        card.google_clicks = nextClicks;
+        db.from("cards").update({ google_clicks: nextClicks }).eq("card_id", card.card_id).then(({ error }) => {
+          if (error) showRuntimeError("Google Click Counter Error: " + error.message);
+        });
+
+        if (activeRewardMode !== "none") {
+          initRewardGame(activeRewardMode, card.reward_items_json, card.google_url, (prizeLabel) => {
+            wonCouponText = prizeLabel;
+            saveCardVisitState(card.card_id, { type: "positive", wonPrize: prizeLabel });
+          });
+          if (card.google_url) {
+            setTimeout(() => { window.open(card.google_url, "_blank"); }, 800);
+          }
+        } else {
+          if (card.google_url) {
+            setTimeout(() => { window.open(card.google_url, "_blank"); }, 900);
+          }
+          setTimeout(() => {
+            renderFinalPositiveScreen(card, t, "");
+          }, 1600);
+        }
       };
 
       window.openOwnerStats = () => {
@@ -958,114 +1349,125 @@
         if (enteredPin === (card.owner_pin || "1111")) {
           renderOwnerDashboard(card);
         } else {
-          alert("❌ Galat PIN!");
+          alert("Galat PIN!");
         }
       };
     }
 
     function renderOwnerDashboard(card) {
-      const isRewardOn = card.reward_mode && card.reward_mode !== "none";
-      app.innerHTML = wrapRoyalFrame(`
+      const isRewardOn = getActiveRewardMode(card) !== "none";
+      app.innerHTML = `
         <div class="text-center mb-3">
-          <span class="bg-amber-400/15 text-amber-200 text-[10px] px-3 py-1 rounded-full font-bold border border-amber-400/40 royal-font">🔒 OWNER DASHBOARD</span>
-          <h2 class="text-lg font-bold mt-2 locked-shop-name">${card.shop_name}</h2>
+          <span class="accent-badge text-[10px] px-3 py-1 rounded-full font-bold">OWNER DASHBOARD</span>
+          <h2 class="text-lg font-bold mt-2 brand-heading">${card.shop_name}</h2>
         </div>
 
         <div class="grid grid-cols-3 gap-2 text-center my-3">
-          <div class="royal-box p-2.5 rounded-2xl">
-            <span class="text-[10px] text-amber-200/80 block">Total Taps</span>
-            <b class="text-xl text-white mt-0.5 block">${card.total_taps || 0}</b>
+          <div class="smart-box p-2.5 rounded-2xl">
+            <span class="text-[10px] muted-text block">Total Taps</span>
+            <b class="text-xl mt-0.5 block">${card.total_taps || 0}</b>
           </div>
-          <div class="royal-box p-2.5 rounded-2xl">
-            <span class="text-[10px] text-emerald-300 block">5⭐ Google</span>
-            <b class="text-xl text-emerald-400 mt-0.5 block">${card.google_clicks || 0}</b>
+          <div class="smart-box p-2.5 rounded-2xl">
+            <span class="text-[10px] text-emerald-700 block">5⭐ Google</span>
+            <b class="text-xl text-emerald-700 mt-0.5 block">${card.google_clicks || 0}</b>
           </div>
-          <div class="royal-box p-2.5 rounded-2xl">
-            <span class="text-[10px] text-amber-300 block">Blocked 1-3⭐</span>
-            <b class="text-xl text-amber-300 mt-0.5 block">${card.blocked_reviews || 0}</b>
+          <div class="smart-box p-2.5 rounded-2xl">
+            <span class="text-[10px] muted-text block">Blocked 1-3⭐</span>
+            <b class="text-xl mt-0.5 block">${card.blocked_reviews || 0}</b>
           </div>
         </div>
 
         <div class="space-y-2 text-xs">
           ${card.owner_can_toggle_open !== false ? `
-            <button onclick="ownerToggleOpen()" class="royal-btn w-full py-2.5 rounded-xl font-bold ${card.is_shop_open !== false ? 'bg-emerald-700 text-white' : 'bg-red-700 text-white'}">
-              ${card.is_shop_open !== false ? '🟢 Shop is OPEN (Tap to Close)' : '🔴 Shop is CLOSED (Tap to Open)'}
+            <button onclick="ownerToggleOpen()" class="w-full py-2.5 rounded-xl font-bold ${card.is_shop_open !== false ? 'bg-emerald-700 text-white' : 'bg-red-700 text-white'}">
+              ${card.is_shop_open !== false ? 'Shop is OPEN (Tap to Close)' : 'Shop is CLOSED (Tap to Open)'}
             </button>
           ` : ""}
 
           ${card.owner_can_toggle_offer ? `
-            <button onclick="ownerToggleOffer()" class="royal-btn w-full py-2.5 rounded-xl font-bold ${card.show_offer ? 'bg-amber-600 text-white' : 'bg-black/60 text-amber-200'}">
-              📢 Offer / Deal: ${card.show_offer ? 'ON (Tap to Turn OFF)' : 'OFF (Tap to Turn ON)'}
+            <button onclick="ownerToggleOffer()" class="w-full py-2.5 rounded-xl font-bold ${isOfferActive(card) ? 'accent-btn' : 'smart-box'}">
+              Offer / Deal: ${isOfferActive(card) ? 'ON (Tap to Turn OFF)' : 'OFF (Tap to Turn ON)'}
             </button>
           ` : ""}
 
           ${card.owner_can_toggle_reward ? `
-            <button onclick="ownerToggleReward()" class="royal-btn w-full py-2.5 rounded-xl font-bold ${isRewardOn ? 'bg-purple-700 text-white' : 'bg-black/60 text-amber-200'}">
-              🎡 Spin / Reward: ${isRewardOn ? 'ON (Tap to Turn OFF)' : 'OFF (Tap to Turn ON)'}
+            <button onclick="ownerToggleReward()" class="w-full py-2.5 rounded-xl font-bold ${isRewardOn ? 'bg-indigo-700 text-white' : 'smart-box'}">
+              Spin / Reward: ${isRewardOn ? 'ON (Tap to Turn OFF)' : 'OFF (Tap to Turn ON)'}
             </button>
           ` : ""}
         </div>
 
-        <button onclick="location.reload()" class="royal-btn w-full gold-foil text-[#24050d] font-bold py-2.5 rounded-xl mt-4 text-sm royal-font">
+        <button onclick="location.reload()" class="w-full accent-btn font-bold py-2.5 rounded-xl mt-4 text-sm">
           ← Back to Card
         </button>
-      `);
+      `;
 
       window.ownerToggleOpen = async () => {
         const nextVal = !(card.is_shop_open !== false);
-        await db.from("cards").update({ is_shop_open: nextVal, show_open_badge: true }).eq("card_id", card.card_id);
+        const { error } = await db.from("cards").update({ is_shop_open: nextVal, show_open_badge: true }).eq("card_id", card.card_id);
+        if (runDbError("Owner Open/Close Error", error)) return;
         card.is_shop_open = nextVal;
         card.show_open_badge = true;
         renderOwnerDashboard(card);
       };
 
       window.ownerToggleOffer = async () => {
-        if (!card.show_offer && (!card.offer_text || !card.offer_text.trim())) {
+        if (!isOfferActive(card) && (!card.offer_text || !card.offer_text.trim())) {
           const txt = prompt("Offer text likhein:");
           if (!txt || !txt.trim()) return;
+          const { error } = await db.from("cards").update({ show_offer: true, offer_text: txt.trim(), offer_expires_at: null }).eq("card_id", card.card_id);
+          if (runDbError("Owner Offer Error", error)) return;
           card.offer_text = txt.trim();
-          await db.from("cards").update({ show_offer: true, offer_text: card.offer_text }).eq("card_id", card.card_id);
           card.show_offer = true;
+          card.offer_expires_at = null;
         } else {
-          const nextVal = !card.show_offer;
-          await db.from("cards").update({ show_offer: nextVal }).eq("card_id", card.card_id);
+          const nextVal = !isOfferActive(card);
+          const upd = { show_offer: nextVal };
+          if (nextVal && !isNotExpired(card.offer_expires_at)) upd.offer_expires_at = null;
+          const { error } = await db.from("cards").update(upd).eq("card_id", card.card_id);
+          if (runDbError("Owner Offer Toggle Error", error)) return;
           card.show_offer = nextVal;
+          if (upd.offer_expires_at === null) card.offer_expires_at = null;
         }
         renderOwnerDashboard(card);
       };
 
       window.ownerToggleReward = async () => {
-        const currentlyOn = card.reward_mode && card.reward_mode !== "none";
+        const currentlyOn = getActiveRewardMode(card) !== "none";
         const nextMode = currentlyOn ? "none" : "wheel";
-        await db.from("cards").update({ reward_mode: nextMode }).eq("card_id", card.card_id);
+        const upd = { reward_mode: nextMode };
+        if (!currentlyOn && !isNotExpired(card.reward_expires_at)) upd.reward_expires_at = null;
+        const { error } = await db.from("cards").update(upd).eq("card_id", card.card_id);
+        if (runDbError("Owner Reward Toggle Error", error)) return;
         card.reward_mode = nextMode;
+        if (upd.reward_expires_at === null) card.reward_expires_at = null;
         renderOwnerDashboard(card);
       };
     }
 
     function renderExpiredScreen(card) {
-      app.innerHTML = wrapRoyalFrame(`
+      app.innerHTML = `
         <div class="text-center py-4">
           <div class="text-4xl mb-2">⏳</div>
-          <h2 class="text-xl font-bold gold-text shahi-title">Royal Plan Expired</h2>
-          <p class="text-sm text-amber-100 mt-2"><b>${card.shop_name}</b> (${card.card_id}) ki validity khatam ho chuki hai.</p>
-          <a href="https://wa.me/91${YOUR_UPI_PHONE}?text=Renew%20Card%20${card.card_id}" target="_blank" class="royal-btn block w-full gold-foil text-[#24050d] font-extrabold py-3 rounded-xl mt-4 text-sm text-center royal-font">
+          <h2 class="text-xl font-bold brand-heading">Plan Expired</h2>
+          <p class="text-sm muted-text mt-2"><b>${card.shop_name}</b> (${card.card_id}) ki validity khatam ho chuki hai.</p>
+          <a href="https://wa.me/91${YOUR_UPI_PHONE}?text=Renew%20Card%20${card.card_id}" target="_blank" class="block w-full accent-btn font-bold py-3 rounded-xl mt-4 text-sm text-center">
             Renew Service Now
           </a>
         </div>
-      `);
+      `;
     }
 
     function renderAdminLogin(settings, settingsErr) {
       const errBanner = settingsErr
-        ? `<p class="text-[11px] text-rose-300 bg-rose-950/60 border border-rose-500/40 rounded-xl p-2 mb-3 break-words">DB Notice: ${settingsErr.message}</p>`
+        ? `<p class="text-[11px] text-red-700 bg-red-50 border border-red-300 rounded-xl p-2 mb-3 break-words">DB Notice: ${settingsErr.message}</p>`
         : "";
-      app.innerHTML = wrapRoyalFrame(`
-        <h2 class="text-xl font-bold text-center mb-3 shahi-title gold-text">🔐 Master Admin Panel</h2>
+      app.innerHTML = `
+        <h2 class="text-xl font-bold text-center mb-3 brand-heading">Master Admin Panel</h2>
         ${errBanner}
-        <input id="adminPass" type="password" placeholder="Enter Admin Password" class="w-full p-3 rounded-xl bg-black/60 border border-amber-500/40 text-sm text-white" />
-        <button onclick="checkAdmin()" class="royal-btn w-full gold-foil text-[#24050d] font-extrabold py-2.5 rounded-xl mt-3 text-sm royal-font">Login</button>
-      `);
+        <input id="adminPass" type="password" placeholder="Enter Admin Password" class="w-full p-3 rounded-xl smart-box text-sm" />
+        <button onclick="checkAdmin()" class="w-full accent-btn font-bold py-2.5 rounded-xl mt-3 text-sm">Login</button>
+      `;
       window.checkAdmin = () => {
         if (document.getElementById("adminPass").value === ADMIN_PASSWORD) renderAdminPanel(settings);
         else alert("Galat password!");
@@ -1073,6 +1475,7 @@
     }
 
     async function renderAdminPanel(initialSettings) {
+      if (!db) return;
       const [{ data: cards, error: cardsErr }, { data: settings, error: settingsErr }] = await Promise.all([
         db.from("cards").select("*").order("card_id", { ascending: true }),
         db.from("app_settings").select("*").eq("id", 1).maybeSingle()
@@ -1081,6 +1484,8 @@
       renderGlobalStrip(curSettings);
 
       const dbErrorMsg = (cardsErr && cardsErr.message) || (settingsErr && settingsErr.message) || "";
+      if (dbErrorMsg) showRuntimeError("Admin DB Error: " + dbErrorMsg);
+
       const baseUrl = window.location.origin + window.location.pathname;
       window.allCardsCache = cards || [];
       let searchQuery = "";
@@ -1100,69 +1505,71 @@
         });
 
         const emptyMsg = dbErrorMsg
-          ? `<div class="text-center text-rose-300 bg-rose-950/50 border border-rose-500/40 rounded-xl p-3 break-words">DB Error: ${dbErrorMsg}</div>`
-          : `<p class="text-center text-amber-200/60 py-4">Koi card nahi mila</p>`;
+          ? `<div class="text-center text-red-700 bg-red-50 border border-red-300 rounded-xl p-3 break-words">DB Error: ${dbErrorMsg}</div>`
+          : `<p class="text-center muted-text py-4">Koi card nahi mila</p>`;
 
         document.getElementById("cardsListContainer").innerHTML = filtered.map(c => {
-          const isOfferOn = c.show_offer === true && Boolean(c.offer_text);
-          const isRewardOn = c.reward_mode && c.reward_mode !== "none";
+          const offerOn = isOfferActive(c);
+          const rewardModeNow = getActiveRewardMode(c);
+          const rewardOn = rewardModeNow !== "none";
           return `
-          <div class="royal-box p-3 rounded-xl">
+          <div class="smart-box p-3 rounded-xl">
             <div class="flex justify-between items-center font-bold text-sm">
-              <span class="gold-text">${c.card_id} — ${c.shop_name || "Unused"}</span>
-              <span class="${c.status === 'active' ? 'text-emerald-400' : 'text-red-400'} text-xs font-extrabold">${c.status.toUpperCase()}</span>
+              <span>${c.card_id} — ${c.shop_name || "Unused"}</span>
+              <span class="${c.status === 'active' ? 'text-emerald-700' : 'text-red-600'} text-xs font-extrabold">${c.status.toUpperCase()}</span>
             </div>
 
-            <div class="grid grid-cols-3 gap-1 bg-black/50 p-2 rounded-lg mt-2 text-center border border-amber-500/20">
-              <div><span class="text-amber-200/70 block text-[10px]">Total Taps</span><b class="text-white text-sm">${c.total_taps || 0}</b></div>
-              <div><span class="text-emerald-400 block text-[10px]">5⭐ Google</span><b class="text-emerald-400 text-sm">${c.google_clicks || 0}</b></div>
-              <div><span class="text-amber-300 block text-[10px]">Blocked</span><b class="text-amber-300 text-sm">${c.blocked_reviews || 0}</b></div>
+            <div class="grid grid-cols-3 gap-1 smart-box p-2 rounded-lg mt-2 text-center">
+              <div><span class="muted-text block text-[10px]">Taps</span><b class="text-sm">${c.total_taps || 0}</b></div>
+              <div><span class="text-emerald-700 block text-[10px]">5⭐ Google</span><b class="text-emerald-700 text-sm">${c.google_clicks || 0}</b></div>
+              <div><span class="muted-text block text-[10px]">Blocked</span><b class="text-sm">${c.blocked_reviews || 0}</b></div>
             </div>
 
-            <div class="grid grid-cols-3 gap-1.5 mt-2.5 text-[10px] font-bold">
-              <button onclick="toggleCardStatus('${c.card_id}', '${c.status}')" class="py-1.5 px-1 rounded-lg border ${c.status === 'active' ? 'bg-emerald-700 border-emerald-400/50 text-white' : 'bg-red-800 border-red-400/50 text-white'}">
+            <div class="grid grid-cols-3 gap-1.5 mt-2 text-[10px] font-bold">
+              <button onclick="toggleCardStatus('${c.card_id}', '${c.status}')" class="py-1.5 px-1 rounded-lg ${c.status === 'active' ? 'bg-emerald-700 text-white' : 'bg-red-700 text-white'}">
                 Card: ${c.status === 'active' ? 'ACTIVE' : 'INACTIVE'}
               </button>
-              <button onclick="quickToggleOffer('${c.card_id}', ${isOfferOn})" class="py-1.5 px-1 rounded-lg border ${isOfferOn ? 'bg-amber-600 border-amber-300/60 text-white' : 'bg-black/60 border-amber-500/30 text-amber-200/60'}">
-                📢 Offer: ${isOfferOn ? 'ON' : 'OFF'}
+              <button onclick="quickToggleOffer('${c.card_id}', ${offerOn})" class="py-1.5 px-1 rounded-lg ${offerOn ? 'accent-btn' : 'smart-box'}">
+                Offer: ${offerOn ? 'ON' : 'OFF'}
               </button>
-              <button onclick="quickToggleReward('${c.card_id}', '${c.reward_mode || 'none'}')" class="py-1.5 px-1 rounded-lg border ${isRewardOn ? 'bg-purple-700 border-purple-300/60 text-white' : 'bg-black/60 border-amber-500/30 text-amber-200/60'}">
-                🎡 Reward: ${isRewardOn ? (c.reward_mode === 'scratch' ? 'SCRATCH' : 'WHEEL') : 'OFF'}
+              <button onclick="quickToggleReward('${c.card_id}', '${rewardModeNow}')" class="py-1.5 px-1 rounded-lg ${rewardOn ? 'bg-indigo-700 text-white' : 'smart-box'}">
+                Reward: ${rewardOn ? rewardModeNow.toUpperCase() : 'OFF'}
               </button>
             </div>
 
-            <p class="text-amber-100/60 mt-1.5 break-all">Link: ${baseUrl}?id=${c.card_id}</p>
-            ${c.expires_at ? `<p class="text-amber-100/75 mt-0.5">PIN: <b>${c.owner_pin || '1111'}</b> | Valid: <b>${new Date(c.expires_at).toLocaleDateString()}</b></p>` : ""}
+            <p class="muted-text mt-1.5 break-all">Link: ${baseUrl}?id=${c.card_id}</p>
+            ${c.expires_at ? `<p class="muted-text mt-0.5">PIN: <b>${c.owner_pin || '1111'}</b> | Valid: <b>${new Date(c.expires_at).toLocaleDateString()}</b></p>` : ""}
 
-            <div class="flex flex-wrap gap-1.5 mt-2 pt-2 border-t border-amber-500/20">
-              <button onclick="openEditModal('${c.card_id}')" class="flex-1 bg-blue-700 px-2.5 py-1.5 rounded font-semibold">⚙️ Edit & Switches</button>
-              <button onclick="setCustomValidity('${c.card_id}')" class="bg-amber-700 px-2.5 py-1.5 rounded font-semibold">Set Years</button>
+            <div class="flex gap-1.5 mt-2 pt-2 border-t">
+              <button onclick="openCardScreen('${c.card_id}', 'plan')" class="flex-1 bg-gray-800 text-white px-2 py-1.5 rounded font-semibold">1. Plan & Info</button>
+              <button onclick="openCardScreen('${c.card_id}', 'design')" class="flex-1 accent-btn px-2 py-1.5 rounded font-semibold">2. Timers & ON/OFF</button>
+              <button onclick="openCardScreen('${c.card_id}', 'owner')" class="flex-1 bg-emerald-700 text-white px-2 py-1.5 rounded font-semibold">3. Owner Access</button>
             </div>
           </div>
         `;}).join("") || emptyMsg;
       }
 
-      app.innerHTML = wrapRoyalFrame(`
-        <div class="flex justify-between items-center mb-2.5 pb-2 border-b border-amber-500/25">
-          <h2 class="text-sm font-bold gold-text shahi-title">Master Control (${window.allCardsCache.length})</h2>
+      app.innerHTML = `
+        <div class="flex justify-between items-center mb-2.5 pb-2 border-b">
+          <h2 class="text-sm font-bold brand-heading">Master Control (${window.allCardsCache.length})</h2>
           <div class="flex gap-1.5">
-            <button onclick="openBroadcastEditor()" class="bg-purple-700 text-white text-[10px] px-2.5 py-1.5 rounded-lg font-bold">📢 Top Strip</button>
-            <button onclick="createNewCard()" class="gold-foil text-[#24050d] text-[10px] px-2.5 py-1.5 rounded-lg font-extrabold">+ New Card</button>
+            <button onclick="openBroadcastEditor()" class="bg-gray-800 text-white text-[10px] px-2.5 py-1.5 rounded-lg font-bold">Top Strip</button>
+            <button onclick="createNewCard()" class="accent-btn text-[10px] px-2.5 py-1.5 rounded-lg font-bold">+ New Card</button>
           </div>
         </div>
 
         <div class="space-y-1.5 mb-2.5 text-xs">
-          <input id="adminSearchInput" placeholder="🔍 Dukaan ka naam ya CARD ID khojein..." class="w-full p-2 rounded-xl bg-black/60 border border-amber-500/35 text-white" />
+          <input id="adminSearchInput" placeholder="Search shop name or CARD ID..." class="w-full p-2 rounded-xl smart-box" />
           <div class="flex gap-1 text-[10px]">
-            <button onclick="setFilter('all')" class="flex-1 py-1 rounded bg-amber-500/25 border border-amber-400/40 font-bold">All</button>
-            <button onclick="setFilter('active')" class="flex-1 py-1 rounded bg-black/50 border border-amber-500/25">Active</button>
-            <button onclick="setFilter('inactive')" class="flex-1 py-1 rounded bg-black/50 border border-amber-500/25">Inactive</button>
-            <button onclick="setFilter('expiring')" class="flex-1 py-1 rounded bg-black/50 border border-amber-500/25">Expiring</button>
+            <button onclick="setFilter('all')" class="flex-1 py-1 rounded accent-badge font-bold">All</button>
+            <button onclick="setFilter('active')" class="flex-1 py-1 rounded smart-box">Active</button>
+            <button onclick="setFilter('inactive')" class="flex-1 py-1 rounded smart-box">Inactive</button>
+            <button onclick="setFilter('expiring')" class="flex-1 py-1 rounded smart-box">Expiring</button>
           </div>
         </div>
 
-        <div id="cardsListContainer" class="space-y-3 max-h-[60vh] overflow-y-auto pr-1 text-xs"></div>
-      `);
+        <div id="cardsListContainer" class="space-y-2.5 max-h-[60vh] overflow-y-auto pr-1 text-xs"></div>
+      `;
 
       document.getElementById("adminSearchInput").oninput = (e) => {
         searchQuery = e.target.value;
@@ -1172,35 +1579,33 @@
       drawAdminList();
 
       window.openBroadcastEditor = () => {
-        app.innerHTML = wrapRoyalFrame(`
-          <h2 class="text-base font-bold gold-text shahi-title mb-3">📢 All-Cards Top Strip Broadcast</h2>
+        app.innerHTML = `
+          <h2 class="text-base font-bold brand-heading mb-3">All-Cards Top Strip</h2>
           <div class="space-y-3 text-xs">
-            <label class="flex items-center justify-between royal-box p-3 rounded-xl">
+            <label class="flex items-center justify-between smart-box p-3 rounded-xl">
               <span>Sabhi cards par Top Strip chalu karein</span>
-              <input type="checkbox" id="b_active" ${curSettings.banner_active ? "checked" : ""} class="accent-amber-400 w-4 h-4" />
+              <input type="checkbox" id="b_active" ${curSettings.banner_active ? "checked" : ""} class="w-4 h-4" />
             </label>
-            <input id="b_text" value="${curSettings.global_banner || ""}" placeholder="Jaise: ✨ Shubh Deepawali! Sabhi ko hardik shubhkamnayein ✨" class="w-full p-2.5 rounded-xl bg-black/60 border border-amber-500/35 text-white" />
+            <input id="b_text" value="${curSettings.global_banner || ""}" placeholder="Banner message likhein..." class="w-full p-2.5 rounded-xl smart-box" />
             <div class="flex gap-2">
-              <button onclick="saveBroadcast()" class="flex-1 gold-foil text-[#24050d] py-2.5 rounded-xl font-extrabold">Push to All Cards</button>
-              <button onclick="clearBroadcast()" class="bg-red-800 px-3 py-2.5 rounded-xl font-bold">Remove</button>
-              <button onclick="renderAdminPanel()" class="bg-black/60 border border-amber-500/30 px-3 py-2.5 rounded-xl">Back</button>
+              <button onclick="saveBroadcast()" class="flex-1 accent-btn py-2.5 rounded-xl font-bold">Save</button>
+              <button onclick="clearBroadcast()" class="bg-red-700 text-white px-3 py-2.5 rounded-xl font-bold">Remove</button>
+              <button onclick="renderAdminPanel()" class="smart-box px-3 py-2.5 rounded-xl">Back</button>
             </div>
           </div>
-        `);
+        `;
 
         window.saveBroadcast = async () => {
           const msg = document.getElementById("b_text").value.trim();
           const act = document.getElementById("b_active").checked;
           const { error } = await db.from("app_settings").upsert({ id: 1, global_banner: msg || null, banner_active: act && Boolean(msg) });
-          if (error) return alert("Error: " + error.message);
-          alert("Global Top Strip update ho gaya!");
+          if (runDbError("Broadcast Save Error", error)) return;
           renderAdminPanel();
         };
 
         window.clearBroadcast = async () => {
           const { error } = await db.from("app_settings").upsert({ id: 1, global_banner: null, banner_active: false });
-          if (error) return alert("Error: " + error.message);
-          alert("Top Strip hata diya gaya!");
+          if (runDbError("Broadcast Clear Error", error)) return;
           renderAdminPanel();
         };
       };
@@ -1214,19 +1619,21 @@
             txt = prompt("Offer text likhein:");
             if (!txt || !txt.trim()) return;
           }
-          const { error } = await db.from("cards").update({ show_offer: true, offer_text: txt.trim() }).eq("card_id", id);
-          if (error) return alert("Error: " + error.message);
+          const { error } = await db.from("cards").update({ show_offer: true, offer_text: txt.trim(), offer_expires_at: null }).eq("card_id", id);
+          if (runDbError("Quick Offer Error", error)) return;
         } else {
           const { error } = await db.from("cards").update({ show_offer: false }).eq("card_id", id);
-          if (error) return alert("Error: " + error.message);
+          if (runDbError("Quick Offer OFF Error", error)) return;
         }
         renderAdminPanel();
       };
 
       window.quickToggleReward = async (id, currentMode) => {
         const nextMode = (!currentMode || currentMode === "none") ? "wheel" : "none";
-        const { error } = await db.from("cards").update({ reward_mode: nextMode }).eq("card_id", id);
-        if (error) return alert("Error: " + error.message);
+        const upd = { reward_mode: nextMode };
+        if (nextMode !== "none") upd.reward_expires_at = null;
+        const { error } = await db.from("cards").update(upd).eq("card_id", id);
+        if (runDbError("Quick Reward Error", error)) return;
         renderAdminPanel();
       };
 
@@ -1235,7 +1642,7 @@
         const newId = prompt("Naya Card ID dalein:", `CARD${nextNum}`);
         if (!newId) return;
         const { error } = await db.from("cards").insert([{ card_id: newId.toUpperCase().trim(), status: "inactive" }]);
-        if (error) return alert("Error: " + error.message);
+        if (runDbError("Create Card Error", error)) return;
         renderAdminPanel();
       };
 
@@ -1243,120 +1650,250 @@
         const newStatus = currentStatus === "active" ? "inactive" : "active";
         if (!confirm(`${id} ko ${newStatus.toUpperCase()} karein?`)) return;
         const { error } = await db.from("cards").update({ status: newStatus }).eq("card_id", id);
-        if (error) return alert("Error: " + error.message);
+        if (runDbError("Toggle Status Error", error)) return;
         renderAdminPanel();
       };
 
-      window.setCustomValidity = async (id) => {
-        const input = prompt("Kitne saal ya date (YYYY-MM-DD)?", "5");
-        if (!input) return;
-        let targetDate = input.includes("-") ? new Date(input) : new Date(Date.now() + Math.round(parseFloat(input) * 365) * 86400000);
-        if (isNaN(targetDate.getTime())) return alert("Sahi value dalein!");
-        const { error } = await db.from("cards").update({ status: "active", expires_at: targetDate.toISOString() }).eq("card_id", id);
-        if (error) return alert("Error: " + error.message);
-        alert(`Valid till ${targetDate.toLocaleDateString()}`);
-        renderAdminPanel();
-      };
-
-      window.openEditModal = (id) => {
+      window.openCardScreen = (id, tab = "plan") => {
         const c = window.allCardsCache.find(item => item.card_id === id);
         if (!c) return;
         const curMode = c.reward_mode || "none";
 
-        app.innerHTML = wrapRoyalFrame(`
-          <h2 class="text-base font-bold gold-text shahi-title mb-2.5">⚙️ Control Panel: ${c.card_id}</h2>
-          <form id="editCardForm" class="space-y-2.5 text-xs max-h-[68vh] overflow-y-auto pr-1">
-            <div><label class="text-amber-200">Dukaan ka naam (Font/Style lock rahega)</label><input required id="e_shop" value="${c.shop_name || ""}" class="w-full mt-1 p-2 rounded-lg bg-black/60 border border-amber-500/35" /></div>
-            <div><label class="text-amber-200">Tagline / Sub-text</label><input id="e_tagline" value="${c.tagline || ""}" class="w-full mt-1 p-2 rounded-lg bg-black/60 border border-amber-500/35" /></div>
-            <div><label class="text-amber-200">Official Logo URL (Khali chhodne par auto-logo)</label><input id="e_logo" value="${c.logo_url || ""}" placeholder="https://..." class="w-full mt-1 p-2 rounded-lg bg-black/60 border border-amber-500/35" /></div>
-            <div><label class="text-amber-200">Custom Wallpaper / Background URL</label><input id="e_bg" value="${c.custom_bg_url || ""}" placeholder="https://..." class="w-full mt-1 p-2 rounded-lg bg-black/60 border border-amber-500/35" /></div>
-            <div><label class="text-amber-200">Google Review Link *</label><input required id="e_google" value="${c.google_url || ""}" class="w-full mt-1 p-2 rounded-lg bg-black/60 border border-amber-500/35" /></div>
-            <div><label class="text-amber-200">Owner WhatsApp *</label><input required id="e_wa" value="${c.whatsapp || ""}" class="w-full mt-1 p-2 rounded-lg bg-black/60 border border-amber-500/35" /></div>
-            <div><label class="gold-text font-bold">🔒 Owner PIN (4 Digits)</label><input required maxlength="4" id="e_pin" value="${c.owner_pin || "1111"}" class="w-full mt-1 p-2 rounded-lg bg-black/70 border border-amber-400/50 text-amber-200 font-bold text-center" /></div>
-            <div><label class="text-amber-200">Custom Auto-Review Text (Optional)</label><input id="e_rev" value="${c.custom_review_text || ""}" placeholder="Khali chhodne par default review copy hoga" class="w-full mt-1 p-2 rounded-lg bg-black/60 border border-amber-500/35" /></div>
+        const tabBarHtml = `
+          <div class="grid grid-cols-3 gap-1 mb-3 text-[11px] font-bold">
+            <button type="button" onclick="openCardScreen('${id}', 'plan')" class="py-1.5 rounded-lg ${tab === 'plan' ? 'accent-btn' : 'smart-box'}">1. Plan & Info</button>
+            <button type="button" onclick="openCardScreen('${id}', 'design')" class="py-1.5 rounded-lg ${tab === 'design' ? 'accent-btn' : 'smart-box'}">2. Timers & ON/OFF</button>
+            <button type="button" onclick="openCardScreen('${id}', 'owner')" class="py-1.5 rounded-lg ${tab === 'owner' ? 'accent-btn' : 'smart-box'}">3. Owner Access</button>
+          </div>
+        `;
 
-            <div class="royal-box p-3 rounded-xl space-y-2">
-              <p class="font-bold gold-text royal-font">📢 Special Sale / Offer:</p>
-              <label class="flex items-center justify-between"><span>Offer box dikhayein</span><input type="checkbox" id="e_show_offer" ${c.show_offer ? "checked" : ""} class="accent-amber-400 w-4 h-4" /></label>
-              <input id="e_offer_badge" value="${c.offer_badge || "📢 Special Sale / Offer"}" placeholder="Badge/Heading" class="w-full p-2 rounded-lg bg-black/60 border border-amber-500/30 text-white" />
-              <input id="e_offer" value="${c.offer_text || ""}" placeholder="Offer message likhein..." class="w-full p-2 rounded-lg bg-black/60 border border-amber-500/30 text-white" />
-            </div>
+        if (tab === "plan") {
+          app.innerHTML = `
+            <h2 class="text-base font-bold brand-heading mb-2">${c.card_id} — Screen 1: Plan & Basic Info</h2>
+            ${tabBarHtml}
+            <form id="screenPlanForm" class="space-y-2.5 text-xs max-h-[62vh] overflow-y-auto pr-1">
+              <div><label class="font-medium">Shop Name</label><input id="p_shop" value="${c.shop_name || ""}" class="w-full mt-1 p-2 rounded-lg smart-box" /></div>
+              <div><label class="font-medium">Tagline</label><input id="p_tag" value="${c.tagline || ""}" class="w-full mt-1 p-2 rounded-lg smart-box" /></div>
+              <div><label class="font-medium">Google Review Link</label><input id="p_google" value="${c.google_url || ""}" class="w-full mt-1 p-2 rounded-lg smart-box" /></div>
+              <div><label class="font-medium">Owner WhatsApp</label><input id="p_wa" value="${c.whatsapp || ""}" class="w-full mt-1 p-2 rounded-lg smart-box" /></div>
+              <div><label class="font-medium">Owner PIN (4 Digit)</label><input maxlength="4" id="p_pin" value="${c.owner_pin || "1111"}" class="w-full mt-1 p-2 rounded-lg smart-box text-center font-bold" /></div>
 
-            <div class="royal-box p-3 rounded-xl space-y-1.5">
-              <p class="font-bold gold-text royal-font">🎁 5⭐ Reward Game aur Chance (%):</p>
-              <select id="e_reward_mode" class="w-full p-2 rounded-lg bg-[#1c040b] border border-amber-500/35 text-amber-200">
-                <option value="none" ${curMode === 'none' ? 'selected' : ''}>OFF</option>
-                <option value="wheel" ${curMode === 'wheel' ? 'selected' : ''}>🎡 Spin Wheel</option>
-                <option value="scratch" ${curMode === 'scratch' ? 'selected' : ''}>🪙 Scratch Card</option>
-              </select>
-              <div id="editRewardBuilder"></div>
-            </div>
+              <div class="smart-box p-2.5 rounded-xl">
+                <p class="font-bold mb-1.5">Card Validity (Set Y / M / D from Today):</p>
+                <div class="grid grid-cols-3 gap-1.5">
+                  <div><span class="text-[10px] muted-text">Years</span><input id="p_y" type="number" min="0" value="0" class="w-full p-1.5 rounded smart-box text-center" /></div>
+                  <div><span class="text-[10px] muted-text">Months</span><input id="p_m" type="number" min="0" value="0" class="w-full p-1.5 rounded smart-box text-center" /></div>
+                  <div><span class="text-[10px] muted-text">Days</span><input id="p_d" type="number" min="0" value="0" class="w-full p-1.5 rounded smart-box text-center" /></div>
+                </div>
+                ${c.expires_at ? `<p class="text-[10px] muted-text mt-1.5">Current Expiry: <b>${new Date(c.expires_at).toLocaleDateString()}</b></p>` : ""}
+              </div>
 
-            <div class="royal-box p-3 rounded-xl space-y-2">
-              <p class="font-bold gold-text royal-font">🎛️ Features ON / OFF Switches:</p>
-              <label class="flex items-center justify-between text-rose-300"><span>⚡ Direct Google Mode</span><input type="checkbox" id="e_direct_google" ${c.direct_google_mode ? "checked" : ""} class="accent-amber-400 w-4 h-4" /></label>
-              <label class="flex items-center justify-between"><span>💬 WhatsApp Button</span><input type="checkbox" id="e_show_wa" ${c.show_wa_btn !== false ? "checked" : ""} class="accent-amber-400 w-4 h-4" /></label>
-              <label class="flex items-center justify-between"><span>💳 UPI Payment Button</span><input type="checkbox" id="e_show_upi" ${c.show_upi_btn ? "checked" : ""} class="accent-amber-400 w-4 h-4" /></label>
-              <input id="e_upi" value="${c.upi_id || ""}" placeholder="UPI ID" class="w-full p-2 rounded-lg bg-black/60 border border-amber-500/30 text-white" />
-              <label class="flex items-center justify-between"><span>🟢 Open/Closed Badge</span><input type="checkbox" id="e_show_open" ${c.show_open_badge ? "checked" : ""} class="accent-amber-400 w-4 h-4" /></label>
-              <label class="flex items-center justify-between"><span>📇 Save Contact Button</span><input type="checkbox" id="e_show_vcard" ${c.show_vcard_btn !== false ? "checked" : ""} class="accent-amber-400 w-4 h-4" /></label>
-              <label class="flex items-center justify-between"><span>📝 Inquiry / Appointment Form</span><input type="checkbox" id="e_show_inq" ${c.show_inquiry_btn ? "checked" : ""} class="accent-amber-400 w-4 h-4" /></label>
-            </div>
+              <div class="flex gap-2 pt-2">
+                <button type="submit" class="flex-1 accent-btn py-2.5 rounded-xl font-bold">Save Screen 1</button>
+                <button type="button" onclick="renderAdminPanel()" class="smart-box px-4 py-2.5 rounded-xl">Back</button>
+              </div>
+            </form>
+          `;
 
-            <div class="royal-box p-3 rounded-xl space-y-2">
-              <p class="font-bold gold-text royal-font">🔑 Owner Dashboard Permissions:</p>
-              <label class="flex items-center justify-between"><span>Owner ko Open/Closed badalne dein</span><input type="checkbox" id="e_own_open" ${c.owner_can_toggle_open !== false ? "checked" : ""} class="accent-amber-400 w-4 h-4" /></label>
-              <label class="flex items-center justify-between"><span>Owner ko Offer ON/OFF karne dein</span><input type="checkbox" id="e_own_offer" ${c.owner_can_toggle_offer ? "checked" : ""} class="accent-amber-400 w-4 h-4" /></label>
-              <label class="flex items-center justify-between"><span>Owner ko Spin/Reward ON/OFF karne dein</span><input type="checkbox" id="e_own_rew" ${c.owner_can_toggle_reward ? "checked" : ""} class="accent-amber-400 w-4 h-4" /></label>
-            </div>
+          document.getElementById("screenPlanForm").onsubmit = async (e) => {
+            e.preventDefault();
+            const newExp = computeExpiryFromYMD(
+              document.getElementById("p_y").value,
+              document.getElementById("p_m").value,
+              document.getElementById("p_d").value
+            );
+            const payload = {
+              status: "active",
+              shop_name: document.getElementById("p_shop").value.trim() || c.shop_name,
+              tagline: document.getElementById("p_tag").value.trim() || UI_TEXT.hinglish.defaultTagline,
+              google_url: document.getElementById("p_google").value.trim() || c.google_url,
+              whatsapp: document.getElementById("p_wa").value.trim() || c.whatsapp,
+              owner_pin: document.getElementById("p_pin").value.trim() || "1111"
+            };
+            if (newExp) payload.expires_at = newExp;
 
-            <div>
-              <label class="gold-text font-bold royal-font block mb-1.5">✨ Custom Links:</label>
-              <div id="editLinksBuilder"></div>
-            </div>
+            const { error } = await db.from("cards").update(payload).eq("card_id", id);
+            if (runDbError("Save Screen 1 Error", error)) return;
+            alert("Saved!");
+            renderAdminPanel();
+          };
+        } else if (tab === "design") {
+          app.innerHTML = `
+            <h2 class="text-base font-bold brand-heading mb-2">${c.card_id} — Screen 2: Timers, Theme & ON/OFF</h2>
+            ${tabBarHtml}
+            <form id="screenDesignForm" class="space-y-2.5 text-xs max-h-[62vh] overflow-y-auto pr-1">
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="font-medium">Theme Preset</label>
+                  <select id="d_theme" class="w-full mt-1 p-2 rounded-lg smart-box">
+                    <option value="light_rose" ${(c.theme_preset || 'light_rose') === 'light_rose' ? 'selected' : ''}>Energetic Light (Default)</option>
+                    <option value="dark_gold" ${c.theme_preset === 'dark_gold' ? 'selected' : ''}>Modern Dark</option>
+                    <option value="royal_maroon" ${c.theme_preset === 'royal_maroon' ? 'selected' : ''}>Royal Maroon</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="font-medium">Font Preset</label>
+                  <select id="d_font_preset" class="w-full mt-1 p-2 rounded-lg smart-box">
+                    <option value="default" ${(c.font_preset || 'default') === 'default' ? 'selected' : ''}>Default (Current)</option>
+                    <option value="clean_sans" ${c.font_preset === 'clean_sans' ? 'selected' : ''}>Clean Sans</option>
+                    <option value="royal_serif" ${c.font_preset === 'royal_serif' ? 'selected' : ''}>Royal Serif</option>
+                  </select>
+                </div>
+              </div>
 
-            <div class="flex gap-2 pt-2">
-              <button type="submit" class="flex-1 gold-foil text-[#24050d] py-2.5 rounded-xl font-extrabold">Save All</button>
-              <button type="button" onclick="renderAdminPanel()" class="bg-black/60 border border-amber-500/30 px-4 py-2.5 rounded-xl">Cancel</button>
-            </div>
-          </form>
-        `);
+              <div><label class="font-medium">External Font Name (Optional)</label><input id="d_font_name" value="${c.custom_font_name || ""}" placeholder="Khali chhodne par default font" class="w-full mt-1 p-2 rounded-lg smart-box" /></div>
+              <div><label class="font-medium">External Font CSS URL (Optional)</label><input id="d_font_url" value="${c.custom_font_url || ""}" placeholder="https://fonts.googleapis.com/..." class="w-full mt-1 p-2 rounded-lg smart-box" /></div>
+              <div><label class="font-medium">Custom Logo URL (Empty = Auto Initial)</label><input id="d_logo" value="${c.logo_url || ""}" placeholder="https://..." class="w-full mt-1 p-2 rounded-lg smart-box" /></div>
+              <div><label class="font-medium">Custom Background URL</label><input id="d_bg" value="${c.custom_bg_url || ""}" placeholder="https://..." class="w-full mt-1 p-2 rounded-lg smart-box" /></div>
+              <div><label class="font-medium">Custom Review Text</label><input id="d_rev" value="${c.custom_review_text || ""}" placeholder="Optional custom review" class="w-full mt-1 p-2 rounded-lg smart-box" /></div>
 
-        const getEditedLinks = createLinkBuilderUI("editLinksBuilder", c.smart_links || "");
-        const getEditedRewards = createRewardBuilderUI("editRewardBuilder", c.reward_items_json || "");
+              <div class="smart-box p-2.5 rounded-xl space-y-2">
+                <p class="font-bold">Google Protection / Review & Time (Y / M / D):</p>
+                <label class="flex items-center justify-between"><span>Google Protection / Review ON</span><input type="checkbox" id="d_show_rev" ${c.show_review_section !== false ? "checked" : ""} class="w-4 h-4" /></label>
+                <div class="grid grid-cols-3 gap-1.5">
+                  <div><span class="text-[10px] muted-text">Rev Years</span><input id="d_ry" type="number" min="0" value="0" class="w-full p-1.5 rounded smart-box text-center" /></div>
+                  <div><span class="text-[10px] muted-text">Rev Months</span><input id="d_rm" type="number" min="0" value="0" class="w-full p-1.5 rounded smart-box text-center" /></div>
+                  <div><span class="text-[10px] muted-text">Rev Days</span><input id="d_rd" type="number" min="0" value="0" class="w-full p-1.5 rounded smart-box text-center" /></div>
+                </div>
+                <p class="text-[10px] muted-text">Review Timer Expiry: <b>${c.review_expires_at ? new Date(c.review_expires_at).toLocaleDateString() : "Unlimited (until OFF)"}</b></p>
+                <label class="flex items-center justify-between pt-1"><span>Direct Google Mode</span><input type="checkbox" id="d_direct" ${c.direct_google_mode ? "checked" : ""} class="w-4 h-4" /></label>
+              </div>
 
-        document.getElementById("editCardForm").onsubmit = async (e) => {
-          e.preventDefault();
-          const { error } = await db.from("cards").update({
-            shop_name: document.getElementById("e_shop").value.trim(),
-            tagline: document.getElementById("e_tagline").value.trim() || UI_TEXT.hinglish.defaultTagline,
-            logo_url: document.getElementById("e_logo").value.trim() || null,
-            custom_bg_url: document.getElementById("e_bg").value.trim() || null,
-            google_url: document.getElementById("e_google").value.trim(),
-            whatsapp: document.getElementById("e_wa").value.trim(),
-            owner_pin: document.getElementById("e_pin").value.trim(),
-            custom_review_text: document.getElementById("e_rev").value.trim() || null,
-            show_offer: document.getElementById("e_show_offer").checked,
-            offer_badge: document.getElementById("e_offer_badge").value.trim() || "📢 Special Sale / Offer",
-            offer_text: document.getElementById("e_offer").value.trim() || null,
-            reward_mode: document.getElementById("e_reward_mode").value,
-            reward_items_json: getEditedRewards(),
-            direct_google_mode: document.getElementById("e_direct_google").checked,
-            show_wa_btn: document.getElementById("e_show_wa").checked,
-            show_upi_btn: document.getElementById("e_show_upi").checked,
-            upi_id: document.getElementById("e_upi").value.trim() || null,
-            show_open_badge: document.getElementById("e_show_open").checked,
-            show_vcard_btn: document.getElementById("e_show_vcard").checked,
-            show_inquiry_btn: document.getElementById("e_show_inq").checked,
-            owner_can_toggle_open: document.getElementById("e_own_open").checked,
-            owner_can_toggle_offer: document.getElementById("e_own_offer").checked,
-            owner_can_toggle_reward: document.getElementById("e_own_rew").checked,
-            smart_links: getEditedLinks()
-          }).eq("card_id", id);
-          if (error) return alert("Error: " + error.message);
-          alert("All Settings Saved!");
-          renderAdminPanel();
-        };
+              <div class="smart-box p-2.5 rounded-xl space-y-1.5">
+                <p class="font-bold">Main Screen Offer Notice & Time (Y / M / D):</p>
+                <label class="flex items-center justify-between"><span>Offer Notice ON</span><input type="checkbox" id="d_offer_on" ${c.show_offer ? "checked" : ""} class="w-4 h-4" /></label>
+                <input id="d_offer_badge" value="${c.offer_badge || "Special Sale / Offer"}" class="w-full p-2 rounded-lg smart-box" />
+                <input id="d_offer_txt" value="${c.offer_text || ""}" placeholder="Jaise: Dukaan par 20% offer chal raha hai" class="w-full p-2 rounded-lg smart-box" />
+                <div class="grid grid-cols-3 gap-1.5 pt-1">
+                  <div><span class="text-[10px] muted-text">Offer Years</span><input id="d_oy" type="number" min="0" value="0" class="w-full p-1.5 rounded smart-box text-center" /></div>
+                  <div><span class="text-[10px] muted-text">Offer Months</span><input id="d_om" type="number" min="0" value="0" class="w-full p-1.5 rounded smart-box text-center" /></div>
+                  <div><span class="text-[10px] muted-text">Offer Days</span><input id="d_od" type="number" min="0" value="0" class="w-full p-1.5 rounded smart-box text-center" /></div>
+                </div>
+                <p class="text-[10px] muted-text">Offer Timer Expiry: <b>${c.offer_expires_at ? new Date(c.offer_expires_at).toLocaleDateString() : "Unlimited (until OFF)"}</b></p>
+              </div>
+
+              <div class="smart-box p-2.5 rounded-xl space-y-1.5">
+                <p class="font-bold">Spin Wheel / Scratch Card & Time (Y / M / D):</p>
+                <select id="d_rmode" class="w-full p-2 rounded-lg smart-box">
+                  <option value="none" ${curMode === 'none' ? 'selected' : ''}>OFF</option>
+                  <option value="wheel" ${curMode === 'wheel' ? 'selected' : ''}>Spin Wheel</option>
+                  <option value="scratch" ${curMode === 'scratch' ? 'selected' : ''}>Scratch Card</option>
+                </select>
+                <div class="grid grid-cols-3 gap-1.5 pt-1">
+                  <div><span class="text-[10px] muted-text">Game Years</span><input id="d_gy" type="number" min="0" value="0" class="w-full p-1.5 rounded smart-box text-center" /></div>
+                  <div><span class="text-[10px] muted-text">Game Months</span><input id="d_gm" type="number" min="0" value="0" class="w-full p-1.5 rounded smart-box text-center" /></div>
+                  <div><span class="text-[10px] muted-text">Game Days</span><input id="d_gd" type="number" min="0" value="0" class="w-full p-1.5 rounded smart-box text-center" /></div>
+                </div>
+                <p class="text-[10px] muted-text">Game Timer Expiry: <b>${c.reward_expires_at ? new Date(c.reward_expires_at).toLocaleDateString() : "Unlimited (until OFF)"}</b></p>
+                <div id="editRewardBuilder"></div>
+              </div>
+
+              <div class="smart-box p-2.5 rounded-xl space-y-2">
+                <p class="font-bold">Other Buttons ON / OFF:</p>
+                <label class="flex items-center justify-between"><span>WhatsApp Button</span><input type="checkbox" id="d_wa" ${c.show_wa_btn !== false ? "checked" : ""} class="w-4 h-4" /></label>
+                <label class="flex items-center justify-between"><span>UPI Payment Button</span><input type="checkbox" id="d_upi_on" ${c.show_upi_btn ? "checked" : ""} class="w-4 h-4" /></label>
+                <input id="d_upi" value="${c.upi_id || ""}" placeholder="UPI ID" class="w-full p-2 rounded-lg smart-box" />
+                <label class="flex items-center justify-between"><span>Open / Closed Badge</span><input type="checkbox" id="d_open_b" ${c.show_open_badge ? "checked" : ""} class="w-4 h-4" /></label>
+                <label class="flex items-center justify-between"><span>Save Contact (vCard)</span><input type="checkbox" id="d_vcard" ${c.show_vcard_btn !== false ? "checked" : ""} class="w-4 h-4" /></label>
+                <label class="flex items-center justify-between"><span>Inquiry / Appointment Form</span><input type="checkbox" id="d_inq" ${c.show_inquiry_btn ? "checked" : ""} class="w-4 h-4" /></label>
+              </div>
+
+              <div>
+                <p class="font-bold mb-1">Custom Links:</p>
+                <div id="editLinksBuilder"></div>
+              </div>
+
+              <div class="flex gap-2 pt-2">
+                <button type="submit" class="flex-1 accent-btn py-2.5 rounded-xl font-bold">Save Screen 2</button>
+                <button type="button" onclick="renderAdminPanel()" class="smart-box px-4 py-2.5 rounded-xl">Back</button>
+              </div>
+            </form>
+          `;
+
+          const getEditedLinks = createLinkBuilderUI("editLinksBuilder", c.smart_links || "");
+          const getEditedRewards = createRewardBuilderUI("editRewardBuilder", c.reward_items_json || "");
+
+          document.getElementById("screenDesignForm").onsubmit = async (e) => {
+            e.preventDefault();
+            const revExp = computeExpiryFromYMD(
+              document.getElementById("d_ry").value,
+              document.getElementById("d_rm").value,
+              document.getElementById("d_rd").value
+            );
+            const offerExp = computeExpiryFromYMD(
+              document.getElementById("d_oy").value,
+              document.getElementById("d_om").value,
+              document.getElementById("d_od").value
+            );
+            const gameExp = computeExpiryFromYMD(
+              document.getElementById("d_gy").value,
+              document.getElementById("d_gm").value,
+              document.getElementById("d_gd").value
+            );
+
+            const payload = {
+              theme_preset: document.getElementById("d_theme").value,
+              font_preset: document.getElementById("d_font_preset").value,
+              custom_font_name: document.getElementById("d_font_name").value.trim() || null,
+              custom_font_url: document.getElementById("d_font_url").value.trim() || null,
+              logo_url: document.getElementById("d_logo").value.trim() || null,
+              custom_bg_url: document.getElementById("d_bg").value.trim() || null,
+              custom_review_text: document.getElementById("d_rev").value.trim() || null,
+              show_review_section: document.getElementById("d_show_rev").checked,
+              direct_google_mode: document.getElementById("d_direct").checked,
+              show_wa_btn: document.getElementById("d_wa").checked,
+              show_upi_btn: document.getElementById("d_upi_on").checked,
+              upi_id: document.getElementById("d_upi").value.trim() || null,
+              show_open_badge: document.getElementById("d_open_b").checked,
+              show_vcard_btn: document.getElementById("d_vcard").checked,
+              show_inquiry_btn: document.getElementById("d_inq").checked,
+              show_offer: document.getElementById("d_offer_on").checked,
+              offer_badge: document.getElementById("d_offer_badge").value.trim() || "Special Sale / Offer",
+              offer_text: document.getElementById("d_offer_txt").value.trim() || null,
+              reward_mode: document.getElementById("d_rmode").value,
+              reward_items_json: getEditedRewards(),
+              smart_links: getEditedLinks()
+            };
+            if (revExp) payload.review_expires_at = revExp;
+            if (offerExp) payload.offer_expires_at = offerExp;
+            if (gameExp) payload.reward_expires_at = gameExp;
+
+            const { error } = await db.from("cards").update(payload).eq("card_id", id);
+            if (runDbError("Save Screen 2 Error", error)) return;
+            alert("Saved!");
+            renderAdminPanel();
+          };
+        } else {
+          app.innerHTML = `
+            <h2 class="text-base font-bold brand-heading mb-2">${c.card_id} — Screen 3: Shop Owner Permissions</h2>
+            ${tabBarHtml}
+            <form id="screenOwnerForm" class="space-y-3 text-xs">
+              <div class="smart-box p-3 rounded-xl space-y-2.5">
+                <p class="font-bold">Shop Owner ke dashboard mein kaun-kaun se option dikhenge:</p>
+                <label class="flex items-center justify-between"><span>Open / Closed status badalne ki permission</span><input type="checkbox" id="o_open" ${c.owner_can_toggle_open !== false ? "checked" : ""} class="w-4 h-4" /></label>
+                <label class="flex items-center justify-between"><span>Offer ON / OFF karne ki permission</span><input type="checkbox" id="o_offer" ${c.owner_can_toggle_offer ? "checked" : ""} class="w-4 h-4" /></label>
+                <label class="flex items-center justify-between"><span>Spin / Scratch Reward ON / OFF ki permission</span><input type="checkbox" id="o_rew" ${c.owner_can_toggle_reward ? "checked" : ""} class="w-4 h-4" /></label>
+              </div>
+
+              <div class="flex gap-2">
+                <button type="submit" class="flex-1 accent-btn py-2.5 rounded-xl font-bold">Save Owner Access</button>
+                <button type="button" onclick="renderAdminPanel()" class="smart-box px-4 py-2.5 rounded-xl">Back</button>
+              </div>
+            </form>
+          `;
+
+          document.getElementById("screenOwnerForm").onsubmit = async (e) => {
+            e.preventDefault();
+            const { error } = await db.from("cards").update({
+              owner_can_toggle_open: document.getElementById("o_open").checked,
+              owner_can_toggle_offer: document.getElementById("o_offer").checked,
+              owner_can_toggle_reward: document.getElementById("o_rew").checked
+            }).eq("card_id", id);
+            if (runDbError("Save Screen 3 Error", error)) return;
+            alert("Owner permissions saved!");
+            renderAdminPanel();
+          };
+        }
       };
     }
 
