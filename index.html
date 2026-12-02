@@ -636,14 +636,12 @@
     }
 
     async function init() {
-      const [{ data: settings }] = await Promise.all([
-        db.from("app_settings").select("*").eq("id", 1).maybeSingle()
-      ]);
+      const { data: settings, error: settingsErr } = await db.from("app_settings").select("*").eq("id", 1).maybeSingle();
       renderGlobalStrip(settings);
 
       if (isAdmin) {
         applyCustomBackground("");
-        return renderAdminLogin(settings);
+        return renderAdminLogin(settings, settingsErr);
       }
       if (!cardId) {
         app.innerHTML = wrapRoyalFrame(`<div class="text-center py-8"><h2 class="text-xl font-bold gold-text shahi-title">Royal Smart NFC</h2><p class="text-sm text-amber-100/75 mt-2">Kripya card ko phone se tap karein ya QR scan karein.</p></div>`);
@@ -652,7 +650,8 @@
 
       const { data: card, error } = await db.from("cards").select("*").eq("card_id", cardId).single();
       if (error || !card) {
-        app.innerHTML = wrapRoyalFrame(`<div class="text-center py-8 text-amber-300 font-semibold">Invalid Card ID (${cardId})</div>`);
+        const errDetail = error ? `<p class="text-[11px] text-amber-200/70 mt-2 break-words">${error.message}</p>` : "";
+        app.innerHTML = wrapRoyalFrame(`<div class="text-center py-8 text-amber-300 font-semibold">Invalid Card ID (${cardId})${errDetail}</div>`);
         return;
       }
 
@@ -1057,9 +1056,13 @@
       `);
     }
 
-    function renderAdminLogin(settings) {
+    function renderAdminLogin(settings, settingsErr) {
+      const errBanner = settingsErr
+        ? `<p class="text-[11px] text-rose-300 bg-rose-950/60 border border-rose-500/40 rounded-xl p-2 mb-3 break-words">DB Notice: ${settingsErr.message}</p>`
+        : "";
       app.innerHTML = wrapRoyalFrame(`
-        <h2 class="text-xl font-bold text-center mb-4 shahi-title gold-text">🔐 Master Admin Panel</h2>
+        <h2 class="text-xl font-bold text-center mb-3 shahi-title gold-text">🔐 Master Admin Panel</h2>
+        ${errBanner}
         <input id="adminPass" type="password" placeholder="Enter Admin Password" class="w-full p-3 rounded-xl bg-black/60 border border-amber-500/40 text-sm text-white" />
         <button onclick="checkAdmin()" class="royal-btn w-full gold-foil text-[#24050d] font-extrabold py-2.5 rounded-xl mt-3 text-sm royal-font">Login</button>
       `);
@@ -1070,13 +1073,14 @@
     }
 
     async function renderAdminPanel(initialSettings) {
-      const [{ data: cards }, { data: settings }] = await Promise.all([
+      const [{ data: cards, error: cardsErr }, { data: settings, error: settingsErr }] = await Promise.all([
         db.from("cards").select("*").order("card_id", { ascending: true }),
         db.from("app_settings").select("*").eq("id", 1).maybeSingle()
       ]);
       const curSettings = settings || initialSettings || { global_banner: "", banner_active: false };
       renderGlobalStrip(curSettings);
 
+      const dbErrorMsg = (cardsErr && cardsErr.message) || (settingsErr && settingsErr.message) || "";
       const baseUrl = window.location.origin + window.location.pathname;
       window.allCardsCache = cards || [];
       let searchQuery = "";
@@ -1094,6 +1098,10 @@
           }
           return true;
         });
+
+        const emptyMsg = dbErrorMsg
+          ? `<div class="text-center text-rose-300 bg-rose-950/50 border border-rose-500/40 rounded-xl p-3 break-words">DB Error: ${dbErrorMsg}</div>`
+          : `<p class="text-center text-amber-200/60 py-4">Koi card nahi mila</p>`;
 
         document.getElementById("cardsListContainer").innerHTML = filtered.map(c => {
           const isOfferOn = c.show_offer === true && Boolean(c.offer_text);
@@ -1131,7 +1139,7 @@
               <button onclick="setCustomValidity('${c.card_id}')" class="bg-amber-700 px-2.5 py-1.5 rounded font-semibold">Set Years</button>
             </div>
           </div>
-        `;}).join("") || `<p class="text-center text-amber-200/60 py-4">Koi card nahi mila</p>`;
+        `;}).join("") || emptyMsg;
       }
 
       app.innerHTML = wrapRoyalFrame(`
@@ -1183,13 +1191,15 @@
         window.saveBroadcast = async () => {
           const msg = document.getElementById("b_text").value.trim();
           const act = document.getElementById("b_active").checked;
-          await db.from("app_settings").upsert({ id: 1, global_banner: msg || null, banner_active: act && Boolean(msg) });
+          const { error } = await db.from("app_settings").upsert({ id: 1, global_banner: msg || null, banner_active: act && Boolean(msg) });
+          if (error) return alert("Error: " + error.message);
           alert("Global Top Strip update ho gaya!");
           renderAdminPanel();
         };
 
         window.clearBroadcast = async () => {
-          await db.from("app_settings").upsert({ id: 1, global_banner: null, banner_active: false });
+          const { error } = await db.from("app_settings").upsert({ id: 1, global_banner: null, banner_active: false });
+          if (error) return alert("Error: " + error.message);
           alert("Top Strip hata diya gaya!");
           renderAdminPanel();
         };
@@ -1204,16 +1214,19 @@
             txt = prompt("Offer text likhein:");
             if (!txt || !txt.trim()) return;
           }
-          await db.from("cards").update({ show_offer: true, offer_text: txt.trim() }).eq("card_id", id);
+          const { error } = await db.from("cards").update({ show_offer: true, offer_text: txt.trim() }).eq("card_id", id);
+          if (error) return alert("Error: " + error.message);
         } else {
-          await db.from("cards").update({ show_offer: false }).eq("card_id", id);
+          const { error } = await db.from("cards").update({ show_offer: false }).eq("card_id", id);
+          if (error) return alert("Error: " + error.message);
         }
         renderAdminPanel();
       };
 
       window.quickToggleReward = async (id, currentMode) => {
         const nextMode = (!currentMode || currentMode === "none") ? "wheel" : "none";
-        await db.from("cards").update({ reward_mode: nextMode }).eq("card_id", id);
+        const { error } = await db.from("cards").update({ reward_mode: nextMode }).eq("card_id", id);
+        if (error) return alert("Error: " + error.message);
         renderAdminPanel();
       };
 
@@ -1221,14 +1234,16 @@
         const nextNum = String(window.allCardsCache.length + 1).padStart(3, "0");
         const newId = prompt("Naya Card ID dalein:", `CARD${nextNum}`);
         if (!newId) return;
-        await db.from("cards").insert([{ card_id: newId.toUpperCase(), status: "inactive" }]);
+        const { error } = await db.from("cards").insert([{ card_id: newId.toUpperCase().trim(), status: "inactive" }]);
+        if (error) return alert("Error: " + error.message);
         renderAdminPanel();
       };
 
       window.toggleCardStatus = async (id, currentStatus) => {
         const newStatus = currentStatus === "active" ? "inactive" : "active";
         if (!confirm(`${id} ko ${newStatus.toUpperCase()} karein?`)) return;
-        await db.from("cards").update({ status: newStatus }).eq("card_id", id);
+        const { error } = await db.from("cards").update({ status: newStatus }).eq("card_id", id);
+        if (error) return alert("Error: " + error.message);
         renderAdminPanel();
       };
 
@@ -1237,7 +1252,8 @@
         if (!input) return;
         let targetDate = input.includes("-") ? new Date(input) : new Date(Date.now() + Math.round(parseFloat(input) * 365) * 86400000);
         if (isNaN(targetDate.getTime())) return alert("Sahi value dalein!");
-        await db.from("cards").update({ status: "active", expires_at: targetDate.toISOString() }).eq("card_id", id);
+        const { error } = await db.from("cards").update({ status: "active", expires_at: targetDate.toISOString() }).eq("card_id", id);
+        if (error) return alert("Error: " + error.message);
         alert(`Valid till ${targetDate.toLocaleDateString()}`);
         renderAdminPanel();
       };
@@ -1311,7 +1327,7 @@
 
         document.getElementById("editCardForm").onsubmit = async (e) => {
           e.preventDefault();
-          await db.from("cards").update({
+          const { error } = await db.from("cards").update({
             shop_name: document.getElementById("e_shop").value.trim(),
             tagline: document.getElementById("e_tagline").value.trim() || UI_TEXT.hinglish.defaultTagline,
             logo_url: document.getElementById("e_logo").value.trim() || null,
@@ -1337,6 +1353,7 @@
             owner_can_toggle_reward: document.getElementById("e_own_rew").checked,
             smart_links: getEditedLinks()
           }).eq("card_id", id);
+          if (error) return alert("Error: " + error.message);
           alert("All Settings Saved!");
           renderAdminPanel();
         };
