@@ -163,10 +163,52 @@
     </div>
   </div>
 
+  <!-- Comprehensive Terms, Conditions & Privacy Modal -->
+  <div id="legalModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <div class="w-full max-w-md smart-surface rounded-2xl p-4 max-h-[82vh] overflow-y-auto text-xs space-y-2.5">
+      <div class="flex justify-between items-center pb-2 border-b border-[var(--border-soft)]">
+        <h3 class="text-sm font-extrabold brand-heading">Terms, Conditions &amp; Privacy</h3>
+        <button type="button" onclick="closeLegalModal()" class="smart-box px-2.5 py-1 rounded-lg font-bold">✕</button>
+      </div>
+      <p class="muted-text leading-relaxed">
+        <b>1. No Refund Policy:</b> Smart card/QR activation ya digital setup start hone ke baad paid fees kisi bhi sthiti mein non-refundable hain.
+      </p>
+      <p class="muted-text leading-relaxed">
+        <b>2. Acceptance &amp; Usage:</b> Card/service ka upyog, activation ya payment karte hi yeh mana jayega ki aapne in sabhi sharton ko padh aur samajh kar sweekar kar liya hai.
+      </p>
+      <p class="muted-text leading-relaxed">
+        <b>3. Plan Validity &amp; Renewal:</b> Service keval chuni gayi validity avadhi (years/months/days) tak active rahegi. Samay samapt hone par renewal na karne par service expire/band ho sakti hai.
+      </p>
+      <p class="muted-text leading-relaxed">
+        <b>4. Physical QR / NFC Tamper, Damage &amp; Device Compatibility:</b> Card ya QR par doosra sticker chipkane, scratch, water/heat/chemical damage, bend ya loss hone par naye card/replacement ka shulk alag lagega. Kuch phones mein NFC support na hone par QR scan ka upyog kiya ja sakta hai.
+      </p>
+      <p class="muted-text leading-relaxed">
+        <b>5. Offers, Spin/Scratch Rewards &amp; Google Reviews:</b> Spin Wheel / Scratch Card ya offer ke tahat diye jane wale discount/coupon/inaam ki poori zimmedari sambandhit dukandar ki hogi (aur yeh dukandar ki sharton/uplabdhata par nirbhar honge); platform kisi cash ya compensation ke liye zimmedar nahi hai. Google review rules, review removal ya listing par kisi bhi prabhav ke liye dukandar swayam zimmedar honge.
+      </p>
+      <p class="muted-text leading-relaxed">
+        <b>6. 24-Hour Lock &amp; Technical Limitations:</b> 24-hour lock browser/device storage par aadharit hai; incognito/other browser, storage clear ya network/device badalne par lock/counter mein antar aa sakta hai. Third-party platforms (Google, WhatsApp, UPI, hosting, database, telecom) ke downtime ya niyam badlav ke liye platform zimmedar nahi hoga.
+      </p>
+      <p class="muted-text leading-relaxed">
+        <b>7. User Changes &amp; Private Feedback Flow:</b> Dukandar ya unke staff dwara settings/links/offers mein kiye gaye badlavon ki zimmedari unki hogi. Private feedback/complaint keval dukandar ke WhatsApp message workflow ke liye hai; bahari platform par kisi bhi pratikriya par platform ka niyantran nahi hai.
+      </p>
+      <p class="muted-text leading-relaxed">
+        <b>8. Content Responsibility, PIN Safety &amp; Suspension:</b> Dukandar dwara dale gaye links, UPI ID, WhatsApp ya offer ki satyata aur kanooni vaidhata dukandar ki hogi. Apna 4-digit Owner PIN surakshit rakhein (0000, 1111, 1234 avoid karein). Galat, fraud ya niyam-viruddh upyog par bina poorv soochana service rokne ka adhikar surakshit hai.
+      </p>
+      <p class="muted-text leading-relaxed">
+        <b>9. Limitation of Liability &amp; Dispute Resolution:</b> Kisi bhi sthiti mein platform ki zimmedari us card/service ke liye bhugtan ki gayi rashi tak seemit rahegi (aur kisi paroksh/parinaami nuksan ya compensation ke liye koi zimmedari nahi hogi). Kisi bhi ashamati ya vivad ki sthiti mein pehle samvad/spashtikaran ke madhyam se suljhan ki prakriya apnai jayegi.
+      </p>
+      <p class="muted-text leading-relaxed">
+        <b>10. Privacy:</b> Customer feedback/inquiry aur shop details keval service aur sampark workflow ke liye upyog hoti hain.
+      </p>
+      <button type="button" onclick="closeLegalModal()" class="w-full accent-btn font-bold py-2.5 rounded-xl mt-2">
+        I Understand &amp; Close
+      </button>
+    </div>
+  </div>
+
   <script>
     const SUPABASE_URL = "https://oexjfnaolejumykedpyc.supabase.co";
     const SUPABASE_KEY = "sb_publishable_JIMx2yLFjSe2Ked9MouyxQ_XV3wWiUe";
-    const ADMIN_PASSWORD = "vishal78900987lahsiv";
     const YOUR_UPI_PHONE = "8960188867";
     const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -174,6 +216,26 @@
     const errBannerEl = document.getElementById("runtimeErrorBanner");
     let currentLang = "hinglish";
     let db = null;
+    let sessionAdminPass = "";
+
+    window.openLegalModal = () => {
+      const m = document.getElementById("legalModal");
+      if (m) m.classList.remove("hidden");
+    };
+    window.closeLegalModal = () => {
+      const m = document.getElementById("legalModal");
+      if (m) m.classList.add("hidden");
+    };
+
+    function renderLegalFooterNote() {
+      return `
+        <div class="mt-2 text-center">
+          <button type="button" onclick="openLegalModal()" class="text-[10px] muted-text underline hover:opacity-80">
+            Terms &amp; Conditions • Privacy Policy
+          </button>
+        </div>
+      `;
+    }
 
     function showRuntimeError(msg) {
       if (!errBannerEl) return;
@@ -390,7 +452,6 @@
       return card.reward_mode;
     }
 
-    // 24-hour state helper (locks page flow / wheel / scratch card only; shop buttons always stay active)
     function readCardVisitState(cId) {
       const key = `royal_visit_state_${cId}`;
       try {
@@ -716,8 +777,6 @@
       return actionButtons;
     }
 
-    // Spin Wheel & Scratch Card Engine
-    // Supports optional lockedPrize (when already spun/scratched within 24h) and optional showContinueBtn
     function initRewardGame(mode, itemsJson, googleUrl, onPrizeComplete, options = {}) {
       const items = parseRewardItems(itemsJson);
       const picked = pickWeightedPrize(items);
@@ -727,7 +786,6 @@
       const lockedPrize = (options.lockedPrize || "").trim();
       const showContinueBtn = options.showContinueBtn !== false;
 
-      // If already spun/scratched within 24 hours, show locked reward card directly
       if (lockedPrize) {
         container.innerHTML = `
           <div class="mt-3 p-3.5 rounded-2xl smart-box text-center">
@@ -891,7 +949,7 @@
 
       if (!cardId) {
         applyThemeAndFont({ theme_preset: "light_rose", font_preset: "default" });
-        app.innerHTML = `<div class="text-center py-8"><h2 class="text-xl font-bold brand-heading">Royal VIP Smart Tap</h2><p class="text-sm muted-text mt-2">Kripya card ko phone se tap karein ya QR scan karein.</p></div>`;
+        app.innerHTML = `<div class="text-center py-8"><h2 class="text-xl font-bold brand-heading">Royal VIP Smart Tap</h2><p class="text-sm muted-text mt-2">Kripya card ko phone se tap karein ya QR scan karein.</p>${renderLegalFooterNote()}</div>`;
         return;
       }
 
@@ -900,7 +958,7 @@
         applyThemeAndFont({ theme_preset: "light_rose", font_preset: "default" });
         if (error) showRuntimeError("Card Load Error: " + error.message);
         const errDetail = error ? `<p class="text-[11px] text-red-600 mt-2 break-words">${error.message}</p>` : "";
-        app.innerHTML = `<div class="text-center py-8 font-semibold">Invalid Card ID (${cardId})${errDetail}</div>`;
+        app.innerHTML = `<div class="text-center py-8 font-semibold">Invalid Card ID (${cardId})${errDetail}${renderLegalFooterNote()}</div>`;
         return;
       }
 
@@ -911,7 +969,7 @@
 
       const newTaps = (card.total_taps || 0) + 1;
       card.total_taps = newTaps;
-      db.from("cards").update({ total_taps: newTaps }).eq("card_id", card.card_id).then(({ error: tapErr }) => {
+      db.rpc("increment_card_metric", { p_card_id: card.card_id, p_metric: "total_taps" }).then(({ error: tapErr }) => {
         if (tapErr) showRuntimeError("Tap Counter Error: " + tapErr.message);
       });
 
@@ -919,10 +977,6 @@
       const visitState = readCardVisitState(card.card_id);
       const isLocked24h = Boolean(visitState && visitState.isWithin24h);
 
-      // 1. If already locked within 24h:
-      // - Low rating -> Low Rating Locked Screen
-      // - Menu mode (Protection OFF + No Google URL) -> Simple Menu Screen with locked wheel/scratch reward + all active buttons
-      // - Positive flow -> Thank You Screen with won reward + all active buttons
       if (isLocked24h) {
         if (visitState.type === "low") {
           return renderLowRatingLockedScreen(card, t, Boolean(visitState.complaintSent));
@@ -933,18 +987,14 @@
         return renderFinalPositiveScreen(card, t, visitState.wonPrize || "");
       }
 
-      // 2. Direct Google mode (if active)
       if (card.direct_google_mode === true && card.google_url && isReviewActive(card)) {
         const nextClicks = (card.google_clicks || 0) + 1;
-        db.from("cards").update({ google_clicks: nextClicks }).eq("card_id", card.card_id).then();
+        db.rpc("increment_card_metric", { p_card_id: card.card_id, p_metric: "google_clicks" }).then();
         saveCardVisitState(card.card_id, { type: "positive", wonPrize: "" });
         window.location.href = card.google_url;
         return;
       }
 
-      // 3. Google Protection OFF:
-      // Point 1: google_url present -> Direct Google Review button -> (Spin/Scratch if ON) -> Thank You + 24h Lock (all buttons active)
-      // Point 2: google_url absent -> Simple menu-style links/info page + Offer + Spin/Scratch below (locks reward for 24h on play, all buttons active)
       if (!isReviewActive(card)) {
         if (card.google_url && card.google_url.trim()) {
           return renderNoProtectionWithGoogleLink(card, t);
@@ -952,11 +1002,155 @@
         return renderSimpleLinksMenuScreen(card, t, "");
       }
 
-      // 4. Point 3: Google Protection ON -> 5 stars (1-3 complaint -> Thank You + 24h Lock; 4-5 review copy + Google Review + Spin/Scratch if ON -> Thank You + 24h Lock)
       renderCustomerHub(card);
     }
 
-    // POINT 1: Google Protection OFF + google_url Present
+    function renderActivationForm(card) {
+      app.innerHTML = `
+        <div class="text-center mb-3">
+          <span class="accent-badge text-[11px] px-3 py-1 rounded-full font-bold">CARD: ${card.card_id}</span>
+          <h1 class="text-xl font-bold mt-2 brand-heading">Activate Smart Card</h1>
+          <p class="text-[11px] muted-text mt-0.5">Unique 4-digit PIN set karein aur T&amp;C accept karke activate karein</p>
+        </div>
+        <form id="activateForm" class="space-y-2.5 text-xs max-h-[68vh] overflow-y-auto pr-1">
+          <div><label class="font-medium">Dukaan ka naam *</label><input required id="shop_name" placeholder="Jaise: Cafe Royal" class="w-full mt-1 p-2.5 rounded-xl smart-box" /></div>
+          <div><label class="font-medium">Tagline / Sub-text</label><input id="tagline" value="${UI_TEXT.hinglish.defaultTagline}" class="w-full mt-1 p-2.5 rounded-xl smart-box" /></div>
+
+          <div class="grid grid-cols-3 gap-1.5">
+            <div><label class="text-[11px] font-medium">Plan Years</label><input id="plan_y" type="number" min="0" value="1" class="w-full mt-1 p-2 rounded-xl smart-box text-center" /></div>
+            <div><label class="text-[11px] font-medium">Plan Months</label><input id="plan_m" type="number" min="0" value="0" class="w-full mt-1 p-2 rounded-xl smart-box text-center" /></div>
+            <div><label class="text-[11px] font-medium">Plan Days</label><input id="plan_d" type="number" min="0" value="0" class="w-full mt-1 p-2 rounded-xl smart-box text-center" /></div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="font-medium">Category</label>
+              <select id="category" class="w-full mt-1 p-2.5 rounded-xl smart-box">
+                <option value="GeneralShop" selected>General Shop</option>
+                <option value="Tailor">Tailor / Boutique</option>
+                <option value="Salon">Salon / Parlour</option>
+                <option value="Garments">Garments</option>
+                <option value="CafeRestaurant">Cafe / Restaurant</option>
+              </select>
+            </div>
+            <div>
+              <label class="font-medium">Theme Preset</label>
+              <select id="theme_preset" class="w-full mt-1 p-2.5 rounded-xl smart-box">
+                <option value="light_rose" selected>Pure Rose Gold (Default)</option>
+                <option value="dark_gold">Modern Dark</option>
+                <option value="royal_maroon">Royal Maroon</option>
+              </select>
+            </div>
+          </div>
+
+          <div><label class="font-medium">Google Review Link</label><input id="google_url" placeholder="https://g.page/r/..." class="w-full mt-1 p-2.5 rounded-xl smart-box" /></div>
+          <div><label class="font-medium">Owner WhatsApp *</label><input required id="whatsapp" type="tel" placeholder="9876543210" class="w-full mt-1 p-2.5 rounded-xl smart-box" /></div>
+          <div>
+            <label class="font-bold">Unique Owner PIN (4 Digit, no 0000/1111/1234) *</label>
+            <input required id="owner_pin" maxlength="4" pattern="[0-9]{4}" inputmode="numeric" placeholder="Jaise: 4829" class="w-full mt-1 p-2.5 rounded-xl smart-box font-bold text-center" />
+          </div>
+
+          <div class="smart-box p-3 rounded-xl space-y-2">
+            <p class="font-bold">Features ON / OFF Control:</p>
+            <label class="flex items-center justify-between"><span>Google Protection / Review</span><input type="checkbox" id="show_review_section" checked class="w-4 h-4" /></label>
+            <label class="flex items-center justify-between"><span>WhatsApp Button</span><input type="checkbox" id="show_wa_btn" checked class="w-4 h-4" /></label>
+            <label class="flex items-center justify-between"><span>Save Contact (vCard)</span><input type="checkbox" id="show_vcard_btn" checked class="w-4 h-4" /></label>
+            <label class="flex items-center justify-between"><span>Open / Closed Badge</span><input type="checkbox" id="show_open_badge" class="w-4 h-4" /></label>
+            <label class="flex items-center justify-between"><span>Inquiry / Appointment Form</span><input type="checkbox" id="show_inquiry_btn" class="w-4 h-4" /></label>
+            <label class="flex items-center justify-between"><span>UPI Payment Button</span><input type="checkbox" id="show_upi_btn" class="w-4 h-4" /></label>
+            <input id="upi_id" placeholder="UPI ID (jaise: shop@okicici)" class="w-full p-2 rounded-lg smart-box" />
+            <label class="flex items-center justify-between"><span>Direct Google Mode</span><input type="checkbox" id="direct_google_mode" class="w-4 h-4" /></label>
+          </div>
+
+          <div class="smart-box p-3 rounded-xl space-y-1.5">
+            <p class="font-bold">Offer &amp; Reward:</p>
+            <label class="flex items-center justify-between"><span>Offer notice dikhayein</span><input type="checkbox" id="show_offer" class="w-4 h-4" /></label>
+            <input id="offer_text" placeholder="Jaise: 15% discount on first visit" class="w-full p-2 rounded-lg smart-box" />
+            <select id="reward_mode" class="w-full p-2 rounded-lg smart-box">
+              <option value="none" selected>Reward Game: OFF</option>
+              <option value="wheel">Spin Wheel</option>
+              <option value="scratch">Scratch Card</option>
+            </select>
+            <div id="actRewardBuilder"></div>
+          </div>
+
+          <div>
+            <label class="font-bold block mb-1.5">Custom Links:</label>
+            <div id="activateLinksBuilder"></div>
+          </div>
+
+          <label class="flex items-start gap-2 smart-box p-2.5 rounded-xl">
+            <input type="checkbox" id="accept_tnc" required class="w-4 h-4 mt-0.5 shrink-0" />
+            <span class="text-[11px] leading-snug">
+              Main <button type="button" onclick="openLegalModal()" class="underline font-bold">Terms, Conditions &amp; Privacy</button> se sahmat hoon (activation ke baad no-refund).
+            </span>
+          </label>
+
+          <button type="submit" class="w-full accent-btn font-bold py-3 rounded-xl mt-2 uppercase tracking-wider shadow">
+            Activate Card
+          </button>
+        </form>
+      `;
+
+      const getSmartLinksValue = createLinkBuilderUI("activateLinksBuilder", "");
+      const getRewardJson = createRewardBuilderUI("actRewardBuilder", "");
+
+      document.getElementById("activateForm").onsubmit = async (e) => {
+        e.preventDefault();
+        const pinVal = document.getElementById("owner_pin").value.trim();
+        if (!/^[0-9]{4}$/.test(pinVal) || ["0000", "1111", "1234"].includes(pinVal)) {
+          return alert("Kripya 4-digit ka unique PIN dalein (0000, 1111, 1234 na dalein)");
+        }
+        if (!document.getElementById("accept_tnc").checked) {
+          return alert("Pehle Terms & Conditions accept karein");
+        }
+
+        const now = new Date();
+        const expiryIso = computeExpiryFromYMD(
+          document.getElementById("plan_y").value,
+          document.getElementById("plan_m").value,
+          document.getElementById("plan_d").value
+        );
+
+        const payload = {
+          shop_name: document.getElementById("shop_name").value.trim(),
+          tagline: document.getElementById("tagline").value.trim() || UI_TEXT.hinglish.defaultTagline,
+          category: document.getElementById("category").value,
+          theme_preset: document.getElementById("theme_preset").value || "light_rose",
+          font_preset: "default",
+          logo_url: null,
+          custom_bg_url: null,
+          google_url: document.getElementById("google_url").value.trim() || null,
+          whatsapp: document.getElementById("whatsapp").value.trim(),
+          owner_pin: pinVal,
+          show_review_section: document.getElementById("show_review_section").checked,
+          show_wa_btn: document.getElementById("show_wa_btn").checked,
+          show_vcard_btn: document.getElementById("show_vcard_btn").checked,
+          show_open_badge: document.getElementById("show_open_badge").checked,
+          is_shop_open: true,
+          show_inquiry_btn: document.getElementById("show_inquiry_btn").checked,
+          show_upi_btn: document.getElementById("show_upi_btn").checked,
+          upi_id: document.getElementById("upi_id").value.trim() || null,
+          direct_google_mode: document.getElementById("direct_google_mode").checked,
+          show_offer: document.getElementById("show_offer").checked,
+          offer_text: document.getElementById("offer_text").value.trim() || null,
+          reward_mode: document.getElementById("reward_mode").value,
+          reward_items_json: getRewardJson(),
+          smart_links: getSmartLinksValue(),
+          activated_at: now.toISOString(),
+          expires_at: expiryIso
+        };
+
+        const { error } = await db.rpc("activate_smart_card", {
+          p_card_id: card.card_id,
+          p_payload: payload
+        });
+
+        if (runDbError("Activate Card Error", error)) return;
+        location.reload();
+      };
+    }
+
     function renderNoProtectionWithGoogleLink(card, t) {
       const sampleReview = generateSmartReview(card);
       const activeRewardMode = getActiveRewardMode(card);
@@ -1021,6 +1215,7 @@
           <span>ROYAL VIP SMART TAP</span>
           <button onclick="openOwnerStats()" class="font-semibold hover:underline">Owner Stats 🔒</button>
         </div>
+        ${renderLegalFooterNote()}
       `;
 
       window.changeLanguage = (lang) => {
@@ -1037,7 +1232,7 @@
         try { await navigator.clipboard.writeText(sampleReview); } catch (e) {}
         const nextClicks = (card.google_clicks || 0) + 1;
         card.google_clicks = nextClicks;
-        db.from("cards").update({ google_clicks: nextClicks }).eq("card_id", card.card_id).then();
+        db.rpc("increment_card_metric", { p_card_id: card.card_id, p_metric: "google_clicks" }).then();
         saveCardVisitState(card.card_id, { type: "positive", wonPrize: "" });
 
         window.open(cleanGoogleUrl, "_blank");
@@ -1071,15 +1266,9 @@
         a.download = `${card.shop_name.replace(/\s+/g, "_")}.vcf`;
         a.click();
       };
-      window.openOwnerStats = () => {
-        const enteredPin = prompt("4-digit Owner PIN dalein:");
-        if (enteredPin === null) return;
-        if (enteredPin === (card.owner_pin || "1111")) renderOwnerDashboard(card);
-        else alert("Galat PIN!");
-      };
+      window.openOwnerStats = () => verifyAndOpenOwnerDashboard(card);
     }
 
-    // POINT 2: Google Protection OFF + No Google Link -> Simple Menu + Offer + Spin/Scratch (24h reward lock, all buttons active)
     function renderSimpleLinksMenuScreen(card, t, savedLockedPrize = "") {
       const actionButtons = buildShopLinksList(card, t);
       const showOffer = isOfferActive(card);
@@ -1129,9 +1318,9 @@
           <span>ROYAL VIP SMART TAP</span>
           <button onclick="openOwnerStats()" class="font-semibold hover:underline">Owner Stats 🔒</button>
         </div>
+        ${renderLegalFooterNote()}
       `;
 
-      // Render Spin/Scratch below links if enabled (locks reward for 24h once played; all links remain active)
       if (activeRewardMode !== "none" || savedLockedPrize) {
         const modeToRender = activeRewardMode !== "none" ? activeRewardMode : "wheel";
         initRewardGame(
@@ -1167,142 +1356,9 @@
         a.download = `${card.shop_name.replace(/\s+/g, "_")}.vcf`;
         a.click();
       };
-      window.openOwnerStats = () => {
-        const enteredPin = prompt("4-digit Owner PIN dalein:");
-        if (enteredPin === null) return;
-        if (enteredPin === (card.owner_pin || "1111")) renderOwnerDashboard(card);
-        else alert("Galat PIN!");
-      };
+      window.openOwnerStats = () => verifyAndOpenOwnerDashboard(card);
     }
 
-    function renderActivationForm(card) {
-      app.innerHTML = `
-        <div class="text-center mb-3">
-          <span class="accent-badge text-[11px] px-3 py-1 rounded-full font-bold">CARD: ${card.card_id}</span>
-          <h1 class="text-xl font-bold mt-2 brand-heading">Activate Smart Card</h1>
-          <p class="text-[11px] muted-text mt-0.5">Pehle auto setup hoga, baad mein har cheez customize kar sakenge</p>
-        </div>
-        <form id="activateForm" class="space-y-2.5 text-xs max-h-[68vh] overflow-y-auto pr-1">
-          <div><label class="font-medium">Dukaan ka naam *</label><input required id="shop_name" placeholder="Jaise: Cafe Royal" class="w-full mt-1 p-2.5 rounded-xl smart-box" /></div>
-          <div><label class="font-medium">Tagline / Sub-text</label><input id="tagline" value="${UI_TEXT.hinglish.defaultTagline}" class="w-full mt-1 p-2.5 rounded-xl smart-box" /></div>
-
-          <div class="grid grid-cols-3 gap-1.5">
-            <div><label class="text-[11px] font-medium">Plan Years</label><input id="plan_y" type="number" min="0" value="1" class="w-full mt-1 p-2 rounded-xl smart-box text-center" /></div>
-            <div><label class="text-[11px] font-medium">Plan Months</label><input id="plan_m" type="number" min="0" value="0" class="w-full mt-1 p-2 rounded-xl smart-box text-center" /></div>
-            <div><label class="text-[11px] font-medium">Plan Days</label><input id="plan_d" type="number" min="0" value="0" class="w-full mt-1 p-2 rounded-xl smart-box text-center" /></div>
-          </div>
-
-          <div class="grid grid-cols-2 gap-2">
-            <div>
-              <label class="font-medium">Category</label>
-              <select id="category" class="w-full mt-1 p-2.5 rounded-xl smart-box">
-                <option value="GeneralShop" selected>General Shop</option>
-                <option value="Tailor">Tailor / Boutique</option>
-                <option value="Salon">Salon / Parlour</option>
-                <option value="Garments">Garments</option>
-                <option value="CafeRestaurant">Cafe / Restaurant</option>
-              </select>
-            </div>
-            <div>
-              <label class="font-medium">Theme Preset</label>
-              <select id="theme_preset" class="w-full mt-1 p-2.5 rounded-xl smart-box">
-                <option value="light_rose" selected>Pure Rose Gold (Default)</option>
-                <option value="dark_gold">Modern Dark</option>
-                <option value="royal_maroon">Royal Maroon</option>
-              </select>
-            </div>
-          </div>
-
-          <div><label class="font-medium">Google Review Link</label><input id="google_url" placeholder="https://g.page/r/..." class="w-full mt-1 p-2.5 rounded-xl smart-box" /></div>
-          <div><label class="font-medium">Owner WhatsApp *</label><input required id="whatsapp" type="tel" placeholder="9876543210" class="w-full mt-1 p-2.5 rounded-xl smart-box" /></div>
-          <div><label class="font-bold">Owner Private PIN (4 Digit) *</label><input required id="owner_pin" maxlength="4" pattern="[0-9]{4}" inputmode="numeric" value="1111" class="w-full mt-1 p-2.5 rounded-xl smart-box font-bold text-center" /></div>
-
-          <div class="smart-box p-3 rounded-xl space-y-2">
-            <p class="font-bold">Features ON / OFF Control:</p>
-            <label class="flex items-center justify-between"><span>Google Protection / Review</span><input type="checkbox" id="show_review_section" checked class="w-4 h-4" /></label>
-            <label class="flex items-center justify-between"><span>WhatsApp Button</span><input type="checkbox" id="show_wa_btn" checked class="w-4 h-4" /></label>
-            <label class="flex items-center justify-between"><span>Save Contact (vCard)</span><input type="checkbox" id="show_vcard_btn" checked class="w-4 h-4" /></label>
-            <label class="flex items-center justify-between"><span>Open / Closed Badge</span><input type="checkbox" id="show_open_badge" class="w-4 h-4" /></label>
-            <label class="flex items-center justify-between"><span>Inquiry / Appointment Form</span><input type="checkbox" id="show_inquiry_btn" class="w-4 h-4" /></label>
-            <label class="flex items-center justify-between"><span>UPI Payment Button</span><input type="checkbox" id="show_upi_btn" class="w-4 h-4" /></label>
-            <input id="upi_id" placeholder="UPI ID (jaise: shop@okicici)" class="w-full p-2 rounded-lg smart-box" />
-            <label class="flex items-center justify-between"><span>Direct Google Mode</span><input type="checkbox" id="direct_google_mode" class="w-4 h-4" /></label>
-          </div>
-
-          <div class="smart-box p-3 rounded-xl space-y-1.5">
-            <p class="font-bold">Offer & Reward:</p>
-            <label class="flex items-center justify-between"><span>Offer notice dikhayein</span><input type="checkbox" id="show_offer" class="w-4 h-4" /></label>
-            <input id="offer_text" placeholder="Jaise: 15% discount on first visit" class="w-full p-2 rounded-lg smart-box" />
-            <select id="reward_mode" class="w-full p-2 rounded-lg smart-box">
-              <option value="none" selected>Reward Game: OFF</option>
-              <option value="wheel">Spin Wheel</option>
-              <option value="scratch">Scratch Card</option>
-            </select>
-            <div id="actRewardBuilder"></div>
-          </div>
-
-          <div>
-            <label class="font-bold block mb-1.5">Custom Links:</label>
-            <div id="activateLinksBuilder"></div>
-          </div>
-
-          <button type="submit" class="w-full accent-btn font-bold py-3 rounded-xl mt-2 uppercase tracking-wider shadow">
-            Activate Card
-          </button>
-        </form>
-      `;
-
-      const getSmartLinksValue = createLinkBuilderUI("activateLinksBuilder", "");
-      const getRewardJson = createRewardBuilderUI("actRewardBuilder", "");
-
-      document.getElementById("activateForm").onsubmit = async (e) => {
-        e.preventDefault();
-        const now = new Date();
-        const expiryIso = computeExpiryFromYMD(
-          document.getElementById("plan_y").value,
-          document.getElementById("plan_m").value,
-          document.getElementById("plan_d").value
-        );
-
-        const { error } = await db.from("cards").update({
-          status: "active",
-          shop_name: document.getElementById("shop_name").value.trim(),
-          tagline: document.getElementById("tagline").value.trim() || UI_TEXT.hinglish.defaultTagline,
-          category: document.getElementById("category").value,
-          theme_preset: document.getElementById("theme_preset").value || "light_rose",
-          font_preset: "default",
-          logo_url: null,
-          custom_bg_url: null,
-          google_url: document.getElementById("google_url").value.trim() || null,
-          whatsapp: document.getElementById("whatsapp").value.trim(),
-          owner_pin: document.getElementById("owner_pin").value.trim() || "1111",
-          show_review_section: document.getElementById("show_review_section").checked,
-          show_wa_btn: document.getElementById("show_wa_btn").checked,
-          show_vcard_btn: document.getElementById("show_vcard_btn").checked,
-          show_open_badge: document.getElementById("show_open_badge").checked,
-          is_shop_open: true,
-          show_inquiry_btn: document.getElementById("show_inquiry_btn").checked,
-          show_upi_btn: document.getElementById("show_upi_btn").checked,
-          upi_id: document.getElementById("upi_id").value.trim() || null,
-          direct_google_mode: document.getElementById("direct_google_mode").checked,
-          show_offer: document.getElementById("show_offer").checked,
-          offer_text: document.getElementById("offer_text").value.trim() || null,
-          reward_mode: document.getElementById("reward_mode").value,
-          reward_items_json: getRewardJson(),
-          smart_links: getSmartLinksValue(),
-          activated_at: now.toISOString(),
-          expires_at: expiryIso,
-          total_taps: 0,
-          google_clicks: 0,
-          blocked_reviews: 0
-        }).eq("card_id", card.card_id);
-
-        if (runDbError("Activate Card Error", error)) return;
-        location.reload();
-      };
-    }
-
-    // Low Rating (1-3 Stars): Private Complaint -> Thank You + 24h Page Lock (all shop links still active below)
     function renderLowRatingLockedScreen(card, t, alreadySent = false) {
       saveCardVisitState(card.card_id, { type: "low", complaintSent: Boolean(alreadySent) });
       const actionButtons = buildShopLinksList(card, t);
@@ -1338,6 +1394,7 @@
           <span>ROYAL VIP SMART TAP • 24H LOCKED</span>
           <button onclick="openOwnerStats()" class="font-semibold hover:underline">Owner Stats 🔒</button>
         </div>
+        ${renderLegalFooterNote()}
       `;
 
       window.submitLockedComplaint = async () => {
@@ -1345,7 +1402,7 @@
         if (!msg) return alert("Message likhein");
         const nextBlocked = (card.blocked_reviews || 0) + 1;
         card.blocked_reviews = nextBlocked;
-        db.from("cards").update({ blocked_reviews: nextBlocked }).eq("card_id", card.card_id).then(({ error }) => {
+        db.rpc("increment_card_metric", { p_card_id: card.card_id, p_metric: "blocked_reviews" }).then(({ error }) => {
           if (error) showRuntimeError("Blocked Count Error: " + error.message);
         });
 
@@ -1376,15 +1433,9 @@
         a.download = `${card.shop_name.replace(/\s+/g, "_")}.vcf`;
         a.click();
       };
-      window.openOwnerStats = () => {
-        const enteredPin = prompt("4-digit Owner PIN dalein:");
-        if (enteredPin === null) return;
-        if (enteredPin === (card.owner_pin || "1111")) renderOwnerDashboard(card);
-        else alert("Galat PIN!");
-      };
+      window.openOwnerStats = () => verifyAndOpenOwnerDashboard(card);
     }
 
-    // Final Thank You Screen (24h Page Lock on review/game; all shop buttons remain active)
     function renderFinalPositiveScreen(card, t, wonPrize = "") {
       saveCardVisitState(card.card_id, { type: "positive", wonPrize: wonPrize || "" });
 
@@ -1421,6 +1472,7 @@
           <span>ROYAL VIP SMART TAP • 24H LOCKED</span>
           <button onclick="openOwnerStats()" class="font-semibold hover:underline">Owner Stats 🔒</button>
         </div>
+        ${renderLegalFooterNote()}
       `;
 
       window.toggleInquiryBox = () => document.getElementById("inquiryBox").classList.toggle("hidden");
@@ -1440,15 +1492,9 @@
         a.download = `${card.shop_name.replace(/\s+/g, "_")}.vcf`;
         a.click();
       };
-      window.openOwnerStats = () => {
-        const enteredPin = prompt("4-digit Owner PIN dalein:");
-        if (enteredPin === null) return;
-        if (enteredPin === (card.owner_pin || "1111")) renderOwnerDashboard(card);
-        else alert("Galat PIN!");
-      };
+      window.openOwnerStats = () => verifyAndOpenOwnerDashboard(card);
     }
 
-    // POINT 3: Google Protection ON
     function renderCustomerHub(card) {
       const t = UI_TEXT[currentLang] || UI_TEXT.hinglish;
       const sampleReview = generateSmartReview(card);
@@ -1526,6 +1572,7 @@
           <span>ROYAL VIP SMART TAP</span>
           <button onclick="openOwnerStats()" class="font-semibold hover:underline">Owner Stats 🔒</button>
         </div>
+        ${renderLegalFooterNote()}
       `;
 
       window.changeLanguage = (lang) => {
@@ -1575,7 +1622,7 @@
 
         const nextClicks = (card.google_clicks || 0) + 1;
         card.google_clicks = nextClicks;
-        db.from("cards").update({ google_clicks: nextClicks }).eq("card_id", card.card_id).then(({ error }) => {
+        db.rpc("increment_card_metric", { p_card_id: card.card_id, p_metric: "google_clicks" }).then(({ error }) => {
           if (error) showRuntimeError("Google Click Counter Error: " + error.message);
         });
 
@@ -1597,18 +1644,29 @@
         }
       };
 
-      window.openOwnerStats = () => {
-        const enteredPin = prompt("4-digit Owner PIN dalein:");
-        if (enteredPin === null) return;
-        if (enteredPin === (card.owner_pin || "1111")) {
-          renderOwnerDashboard(card);
-        } else {
-          alert("Galat PIN!");
-        }
-      };
+      window.openOwnerStats = () => verifyAndOpenOwnerDashboard(card);
     }
 
-    function renderOwnerDashboard(card) {
+    async function verifyAndOpenOwnerDashboard(card) {
+      const enteredPin = prompt("4-digit Owner PIN dalein:");
+      if (enteredPin === null) return;
+      const cleanPin = enteredPin.trim();
+      if (!/^[0-9]{4}$/.test(cleanPin)) return alert("4-digit numeric PIN dalein!");
+
+      const { data, error } = await db.rpc("owner_dashboard_action", {
+        p_card_id: card.card_id,
+        p_pin: cleanPin,
+        p_action: "verify",
+        p_offer_text: null
+      });
+
+      if (error || !data || !data.ok) {
+        return alert(error?.message || "Galat PIN!");
+      }
+      renderOwnerDashboard({ ...card, ...data }, cleanPin);
+    }
+
+    function renderOwnerDashboard(card, verifiedPin) {
       const isRewardOn = getActiveRewardMode(card) !== "none";
       app.innerHTML = `
         <div class="text-center mb-3">
@@ -1654,48 +1712,46 @@
         <button onclick="location.reload()" class="w-full accent-btn font-bold py-2.5 rounded-xl mt-4 text-sm">
           ← Back to Card
         </button>
+        ${renderLegalFooterNote()}
       `;
 
       window.ownerToggleOpen = async () => {
-        const nextVal = !(card.is_shop_open !== false);
-        const { error } = await db.from("cards").update({ is_shop_open: nextVal, show_open_badge: true }).eq("card_id", card.card_id);
+        const { data, error } = await db.rpc("owner_dashboard_action", {
+          p_card_id: card.card_id,
+          p_pin: verifiedPin,
+          p_action: "toggle_open",
+          p_offer_text: null
+        });
         if (runDbError("Owner Open/Close Error", error)) return;
-        card.is_shop_open = nextVal;
-        card.show_open_badge = true;
-        renderOwnerDashboard(card);
+        renderOwnerDashboard({ ...card, ...data }, verifiedPin);
       };
 
       window.ownerToggleOffer = async () => {
+        let customTxt = null;
         if (!isOfferActive(card) && (!card.offer_text || !card.offer_text.trim())) {
           const txt = prompt("Offer text likhein:");
           if (!txt || !txt.trim()) return;
-          const { error } = await db.from("cards").update({ show_offer: true, offer_text: txt.trim(), offer_expires_at: null }).eq("card_id", card.card_id);
-          if (runDbError("Owner Offer Error", error)) return;
-          card.offer_text = txt.trim();
-          card.show_offer = true;
-          card.offer_expires_at = null;
-        } else {
-          const nextVal = !isOfferActive(card);
-          const upd = { show_offer: nextVal };
-          if (nextVal && !isNotExpired(card.offer_expires_at)) upd.offer_expires_at = null;
-          const { error } = await db.from("cards").update(upd).eq("card_id", card.card_id);
-          if (runDbError("Owner Offer Toggle Error", error)) return;
-          card.show_offer = nextVal;
-          if (upd.offer_expires_at === null) card.offer_expires_at = null;
+          customTxt = txt.trim();
         }
-        renderOwnerDashboard(card);
+        const { data, error } = await db.rpc("owner_dashboard_action", {
+          p_card_id: card.card_id,
+          p_pin: verifiedPin,
+          p_action: "toggle_offer",
+          p_offer_text: customTxt
+        });
+        if (runDbError("Owner Offer Toggle Error", error)) return;
+        renderOwnerDashboard({ ...card, ...data }, verifiedPin);
       };
 
       window.ownerToggleReward = async () => {
-        const currentlyOn = getActiveRewardMode(card) !== "none";
-        const nextMode = currentlyOn ? "none" : "wheel";
-        const upd = { reward_mode: nextMode };
-        if (!currentlyOn && !isNotExpired(card.reward_expires_at)) upd.reward_expires_at = null;
-        const { error } = await db.from("cards").update(upd).eq("card_id", card.card_id);
+        const { data, error } = await db.rpc("owner_dashboard_action", {
+          p_card_id: card.card_id,
+          p_pin: verifiedPin,
+          p_action: "toggle_reward",
+          p_offer_text: null
+        });
         if (runDbError("Owner Reward Toggle Error", error)) return;
-        card.reward_mode = nextMode;
-        if (upd.reward_expires_at === null) card.reward_expires_at = null;
-        renderOwnerDashboard(card);
+        renderOwnerDashboard({ ...card, ...data }, verifiedPin);
       };
     }
 
@@ -1708,6 +1764,7 @@
           <a href="https://wa.me/91${YOUR_UPI_PHONE}?text=Renew%20Card%20${card.card_id}" target="_blank" class="block w-full accent-btn font-bold py-3 rounded-xl mt-4 text-sm text-center">
             Renew Service Now
           </a>
+          ${renderLegalFooterNote()}
         </div>
       `;
     }
@@ -1721,27 +1778,45 @@
         ${errBanner}
         <input id="adminPass" type="password" placeholder="Enter Admin Password" class="w-full p-3 rounded-xl smart-box text-sm" />
         <button onclick="checkAdmin()" class="w-full accent-btn font-bold py-2.5 rounded-xl mt-3 text-sm">Login</button>
+        ${renderLegalFooterNote()}
       `;
-      window.checkAdmin = () => {
-        if (document.getElementById("adminPass").value === ADMIN_PASSWORD) renderAdminPanel(settings);
-        else alert("Galat password!");
+      window.checkAdmin = async () => {
+        const enteredPass = document.getElementById("adminPass").value;
+        if (!enteredPass) return alert("Password dalein!");
+        const { data, error } = await db.rpc("admin_fetch_dashboard", { p_admin_pass: enteredPass });
+        if (error || !data) {
+          return alert(error?.message || "Galat password!");
+        }
+        sessionAdminPass = enteredPass;
+        renderAdminPanel(data);
       };
     }
 
-    async function renderAdminPanel(initialSettings) {
-      if (!db) return;
-      const [{ data: cards, error: cardsErr }, { data: settings, error: settingsErr }] = await Promise.all([
-        db.from("cards").select("*").order("card_id", { ascending: true }),
-        db.from("app_settings").select("*").eq("id", 1).maybeSingle()
-      ]);
-      const curSettings = settings || initialSettings || { global_banner: "", banner_active: false };
+    async function renderAdminPanel(preloadedBundle = null) {
+      if (!db || !sessionAdminPass) return;
+
+      let cards = [];
+      let curSettings = { global_banner: "", banner_active: false };
+      let dbErrorMsg = "";
+
+      if (preloadedBundle) {
+        cards = preloadedBundle.cards || [];
+        curSettings = preloadedBundle.settings || curSettings;
+      } else {
+        const { data, error } = await db.rpc("admin_fetch_dashboard", { p_admin_pass: sessionAdminPass });
+        if (error) {
+          dbErrorMsg = error.message;
+          showRuntimeError("Admin RPC Error: " + dbErrorMsg);
+        } else if (data) {
+          cards = data.cards || [];
+          curSettings = data.settings || curSettings;
+        }
+      }
+
       renderGlobalStrip(curSettings);
 
-      const dbErrorMsg = (cardsErr && cardsErr.message) || (settingsErr && settingsErr.message) || "";
-      if (dbErrorMsg) showRuntimeError("Admin DB Error: " + dbErrorMsg);
-
       const baseUrl = window.location.origin + window.location.pathname;
-      window.allCardsCache = cards || [];
+      window.allCardsCache = cards;
       let searchQuery = "";
       let activeFilter = "all";
 
@@ -1770,7 +1845,7 @@
           <div class="smart-box p-3 rounded-xl">
             <div class="flex justify-between items-center font-bold text-sm">
               <span>${c.card_id} — ${c.shop_name || "Unused"}</span>
-              <span class="rg-status-pill text-[10px] px-2 py-0.5 rounded-full font-extrabold">${c.status.toUpperCase()}</span>
+              <span class="rg-status-pill text-[10px] px-2 py-0.5 rounded-full font-extrabold">${String(c.status || "inactive").toUpperCase()}</span>
             </div>
 
             <div class="grid grid-cols-3 gap-1 smart-box p-2 rounded-lg mt-2 text-center">
@@ -1792,11 +1867,11 @@
             </div>
 
             <p class="muted-text mt-1.5 break-all">Link: ${baseUrl}?id=${c.card_id}</p>
-            ${c.expires_at ? `<p class="muted-text mt-0.5">PIN: <b>${c.owner_pin || '1111'}</b> | Valid: <b>${new Date(c.expires_at).toLocaleDateString()}</b></p>` : ""}
+            ${c.expires_at ? `<p class="muted-text mt-0.5">PIN: <b>${c.owner_pin || 'Not Set'}</b> | Valid: <b>${new Date(c.expires_at).toLocaleDateString()}</b></p>` : `<p class="muted-text mt-0.5">PIN: <b>${c.owner_pin || 'Not Set'}</b></p>`}
 
             <div class="flex gap-1.5 mt-2 pt-2 border-t border-[var(--border-soft)]">
-              <button onclick="openCardScreen('${c.card_id}', 'plan')" class="flex-1 smart-box px-2 py-1.5 rounded font-semibold">1. Plan & Info</button>
-              <button onclick="openCardScreen('${c.card_id}', 'design')" class="flex-1 accent-btn px-2 py-1.5 rounded font-semibold">2. Timers & ON/OFF</button>
+              <button onclick="openCardScreen('${c.card_id}', 'plan')" class="flex-1 smart-box px-2 py-1.5 rounded font-semibold">1. Plan &amp; Info</button>
+              <button onclick="openCardScreen('${c.card_id}', 'design')" class="flex-1 accent-btn px-2 py-1.5 rounded font-semibold">2. Timers &amp; ON/OFF</button>
               <button onclick="openCardScreen('${c.card_id}', 'owner')" class="flex-1 smart-box px-2 py-1.5 rounded font-semibold">3. Owner Access</button>
             </div>
           </div>
@@ -1823,6 +1898,7 @@
         </div>
 
         <div id="cardsListContainer" class="space-y-2.5 max-h-[60vh] overflow-y-auto pr-1 text-xs"></div>
+        ${renderLegalFooterNote()}
       `;
 
       document.getElementById("adminSearchInput").oninput = (e) => {
@@ -1852,13 +1928,21 @@
         window.saveBroadcast = async () => {
           const msg = document.getElementById("b_text").value.trim();
           const act = document.getElementById("b_active").checked;
-          const { error } = await db.from("app_settings").upsert({ id: 1, global_banner: msg || null, banner_active: act && Boolean(msg) });
+          const { error } = await db.rpc("admin_set_banner", {
+            p_admin_pass: sessionAdminPass,
+            p_global_banner: msg || null,
+            p_banner_active: act && Boolean(msg)
+          });
           if (runDbError("Broadcast Save Error", error)) return;
           renderAdminPanel();
         };
 
         window.clearBroadcast = async () => {
-          const { error } = await db.from("app_settings").upsert({ id: 1, global_banner: null, banner_active: false });
+          const { error } = await db.rpc("admin_set_banner", {
+            p_admin_pass: sessionAdminPass,
+            p_global_banner: null,
+            p_banner_active: false
+          });
           if (runDbError("Broadcast Clear Error", error)) return;
           renderAdminPanel();
         };
@@ -1873,10 +1957,18 @@
             txt = prompt("Offer text likhein:");
             if (!txt || !txt.trim()) return;
           }
-          const { error } = await db.from("cards").update({ show_offer: true, offer_text: txt.trim(), offer_expires_at: null }).eq("card_id", id);
+          const { error } = await db.rpc("admin_update_card", {
+            p_admin_pass: sessionAdminPass,
+            p_card_id: id,
+            p_updates: { show_offer: true, offer_text: txt.trim() }
+          });
           if (runDbError("Quick Offer Error", error)) return;
         } else {
-          const { error } = await db.from("cards").update({ show_offer: false }).eq("card_id", id);
+          const { error } = await db.rpc("admin_update_card", {
+            p_admin_pass: sessionAdminPass,
+            p_card_id: id,
+            p_updates: { show_offer: false }
+          });
           if (runDbError("Quick Offer OFF Error", error)) return;
         }
         renderAdminPanel();
@@ -1884,9 +1976,11 @@
 
       window.quickToggleReward = async (id, currentMode) => {
         const nextMode = (!currentMode || currentMode === "none") ? "wheel" : "none";
-        const upd = { reward_mode: nextMode };
-        if (nextMode !== "none") upd.reward_expires_at = null;
-        const { error } = await db.from("cards").update(upd).eq("card_id", id);
+        const { error } = await db.rpc("admin_update_card", {
+          p_admin_pass: sessionAdminPass,
+          p_card_id: id,
+          p_updates: { reward_mode: nextMode }
+        });
         if (runDbError("Quick Reward Error", error)) return;
         renderAdminPanel();
       };
@@ -1895,7 +1989,10 @@
         const nextNum = String(window.allCardsCache.length + 1).padStart(3, "0");
         const newId = prompt("Naya Card ID dalein:", `CARD${nextNum}`);
         if (!newId) return;
-        const { error } = await db.from("cards").insert([{ card_id: newId.toUpperCase().trim(), status: "inactive" }]);
+        const { error } = await db.rpc("admin_create_card", {
+          p_admin_pass: sessionAdminPass,
+          p_card_id: newId.toUpperCase().trim()
+        });
         if (runDbError("Create Card Error", error)) return;
         renderAdminPanel();
       };
@@ -1903,7 +2000,11 @@
       window.toggleCardStatus = async (id, currentStatus) => {
         const newStatus = currentStatus === "active" ? "inactive" : "active";
         if (!confirm(`${id} ko ${newStatus.toUpperCase()} karein?`)) return;
-        const { error } = await db.from("cards").update({ status: newStatus }).eq("card_id", id);
+        const { error } = await db.rpc("admin_update_card", {
+          p_admin_pass: sessionAdminPass,
+          p_card_id: id,
+          p_updates: { status: newStatus }
+        });
         if (runDbError("Toggle Status Error", error)) return;
         renderAdminPanel();
       };
@@ -1915,22 +2016,22 @@
 
         const tabBarHtml = `
           <div class="grid grid-cols-3 gap-1 mb-3 text-[11px] font-bold">
-            <button type="button" onclick="openCardScreen('${id}', 'plan')" class="py-1.5 rounded-lg ${tab === 'plan' ? 'accent-btn' : 'smart-box'}">1. Plan & Info</button>
-            <button type="button" onclick="openCardScreen('${id}', 'design')" class="py-1.5 rounded-lg ${tab === 'design' ? 'accent-btn' : 'smart-box'}">2. Timers & ON/OFF</button>
+            <button type="button" onclick="openCardScreen('${id}', 'plan')" class="py-1.5 rounded-lg ${tab === 'plan' ? 'accent-btn' : 'smart-box'}">1. Plan &amp; Info</button>
+            <button type="button" onclick="openCardScreen('${id}', 'design')" class="py-1.5 rounded-lg ${tab === 'design' ? 'accent-btn' : 'smart-box'}">2. Timers &amp; ON/OFF</button>
             <button type="button" onclick="openCardScreen('${id}', 'owner')" class="py-1.5 rounded-lg ${tab === 'owner' ? 'accent-btn' : 'smart-box'}">3. Owner Access</button>
           </div>
         `;
 
         if (tab === "plan") {
           app.innerHTML = `
-            <h2 class="text-base font-bold brand-heading mb-2">${c.card_id} — Screen 1: Plan & Basic Info</h2>
+            <h2 class="text-base font-bold brand-heading mb-2">${c.card_id} — Screen 1: Plan &amp; Basic Info</h2>
             ${tabBarHtml}
             <form id="screenPlanForm" class="space-y-2.5 text-xs max-h-[62vh] overflow-y-auto pr-1">
               <div><label class="font-medium">Shop Name</label><input id="p_shop" value="${c.shop_name || ""}" class="w-full mt-1 p-2 rounded-lg smart-box" /></div>
               <div><label class="font-medium">Tagline</label><input id="p_tag" value="${c.tagline || ""}" class="w-full mt-1 p-2 rounded-lg smart-box" /></div>
               <div><label class="font-medium">Google Review Link</label><input id="p_google" value="${c.google_url || ""}" class="w-full mt-1 p-2 rounded-lg smart-box" /></div>
               <div><label class="font-medium">Owner WhatsApp</label><input id="p_wa" value="${c.whatsapp || ""}" class="w-full mt-1 p-2 rounded-lg smart-box" /></div>
-              <div><label class="font-medium">Owner PIN (4 Digit)</label><input maxlength="4" id="p_pin" value="${c.owner_pin || "1111"}" class="w-full mt-1 p-2 rounded-lg smart-box text-center font-bold" /></div>
+              <div><label class="font-medium">Unique Owner PIN (4 Digit)</label><input maxlength="4" pattern="[0-9]{4}" id="p_pin" value="${c.owner_pin || ""}" placeholder="4-digit PIN" class="w-full mt-1 p-2 rounded-lg smart-box text-center font-bold" /></div>
 
               <div class="smart-box p-2.5 rounded-xl">
                 <p class="font-bold mb-1.5">Card Validity (Set Y / M / D from Today):</p>
@@ -1956,24 +2057,33 @@
               document.getElementById("p_m").value,
               document.getElementById("p_d").value
             );
+            const pinVal = document.getElementById("p_pin").value.trim();
+            if (pinVal && (!/^[0-9]{4}$/.test(pinVal) || ["0000", "1111", "1234"].includes(pinVal))) {
+              return alert("Unique 4-digit PIN dalein (0000, 1111, 1234 avoid karein)");
+            }
+
             const payload = {
               status: "active",
               shop_name: document.getElementById("p_shop").value.trim() || c.shop_name,
               tagline: document.getElementById("p_tag").value.trim() || UI_TEXT.hinglish.defaultTagline,
               google_url: document.getElementById("p_google").value.trim() || null,
-              whatsapp: document.getElementById("p_wa").value.trim() || c.whatsapp,
-              owner_pin: document.getElementById("p_pin").value.trim() || "1111"
+              whatsapp: document.getElementById("p_wa").value.trim() || c.whatsapp
             };
+            if (pinVal) payload.owner_pin = pinVal;
             if (newExp) payload.expires_at = newExp;
 
-            const { error } = await db.from("cards").update(payload).eq("card_id", id);
+            const { error } = await db.rpc("admin_update_card", {
+              p_admin_pass: sessionAdminPass,
+              p_card_id: id,
+              p_updates: payload
+            });
             if (runDbError("Save Screen 1 Error", error)) return;
             alert("Saved!");
             renderAdminPanel();
           };
         } else if (tab === "design") {
           app.innerHTML = `
-            <h2 class="text-base font-bold brand-heading mb-2">${c.card_id} — Screen 2: Timers, Theme & ON/OFF</h2>
+            <h2 class="text-base font-bold brand-heading mb-2">${c.card_id} — Screen 2: Timers, Theme &amp; ON/OFF</h2>
             ${tabBarHtml}
             <form id="screenDesignForm" class="space-y-2.5 text-xs max-h-[62vh] overflow-y-auto pr-1">
               <div class="grid grid-cols-2 gap-2">
@@ -2002,7 +2112,7 @@
               <div><label class="font-medium">Custom Review Text</label><input id="d_rev" value="${c.custom_review_text || ""}" placeholder="Optional custom review" class="w-full mt-1 p-2 rounded-lg smart-box" /></div>
 
               <div class="smart-box p-2.5 rounded-xl space-y-2">
-                <p class="font-bold">Google Protection / Review & Time (Y / M / D):</p>
+                <p class="font-bold">Google Protection / Review &amp; Time (Y / M / D):</p>
                 <label class="flex items-center justify-between"><span>Google Protection / Review ON</span><input type="checkbox" id="d_show_rev" ${c.show_review_section !== false ? "checked" : ""} class="w-4 h-4" /></label>
                 <div class="grid grid-cols-3 gap-1.5">
                   <div><span class="text-[10px] muted-text">Rev Years</span><input id="d_ry" type="number" min="0" value="0" class="w-full p-1.5 rounded smart-box text-center" /></div>
@@ -2014,7 +2124,7 @@
               </div>
 
               <div class="smart-box p-2.5 rounded-xl space-y-1.5">
-                <p class="font-bold">Main Screen Offer Notice & Time (Y / M / D):</p>
+                <p class="font-bold">Main Screen Offer Notice &amp; Time (Y / M / D):</p>
                 <label class="flex items-center justify-between"><span>Offer Notice ON</span><input type="checkbox" id="d_offer_on" ${c.show_offer ? "checked" : ""} class="w-4 h-4" /></label>
                 <input id="d_offer_badge" value="${c.offer_badge || "Special Sale / Offer"}" class="w-full p-2 rounded-lg smart-box" />
                 <input id="d_offer_txt" value="${c.offer_text || ""}" placeholder="Jaise: Dukaan par 20% offer chal raha hai" class="w-full p-2 rounded-lg smart-box" />
@@ -2027,7 +2137,7 @@
               </div>
 
               <div class="smart-box p-2.5 rounded-xl space-y-1.5">
-                <p class="font-bold">Spin Wheel / Scratch Card & Time (Y / M / D):</p>
+                <p class="font-bold">Spin Wheel / Scratch Card &amp; Time (Y / M / D):</p>
                 <select id="d_rmode" class="w-full p-2 rounded-lg smart-box">
                   <option value="none" ${curMode === 'none' ? 'selected' : ''}>OFF</option>
                   <option value="wheel" ${curMode === 'wheel' ? 'selected' : ''}>Spin Wheel</option>
@@ -2112,7 +2222,11 @@
             if (offerExp) payload.offer_expires_at = offerExp;
             if (gameExp) payload.reward_expires_at = gameExp;
 
-            const { error } = await db.from("cards").update(payload).eq("card_id", id);
+            const { error } = await db.rpc("admin_update_card", {
+              p_admin_pass: sessionAdminPass,
+              p_card_id: id,
+              p_updates: payload
+            });
             if (runDbError("Save Screen 2 Error", error)) return;
             alert("Saved!");
             renderAdminPanel();
@@ -2138,11 +2252,15 @@
 
           document.getElementById("screenOwnerForm").onsubmit = async (e) => {
             e.preventDefault();
-            const { error } = await db.from("cards").update({
-              owner_can_toggle_open: document.getElementById("o_open").checked,
-              owner_can_toggle_offer: document.getElementById("o_offer").checked,
-              owner_can_toggle_reward: document.getElementById("o_rew").checked
-            }).eq("card_id", id);
+            const { error } = await db.rpc("admin_update_card", {
+              p_admin_pass: sessionAdminPass,
+              p_card_id: id,
+              p_updates: {
+                owner_can_toggle_open: document.getElementById("o_open").checked,
+                owner_can_toggle_offer: document.getElementById("o_offer").checked,
+                owner_can_toggle_reward: document.getElementById("o_rew").checked
+              }
+            });
             if (runDbError("Save Screen 3 Error", error)) return;
             alert("Owner permissions saved!");
             renderAdminPanel();
