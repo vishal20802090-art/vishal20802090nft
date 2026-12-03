@@ -163,7 +163,7 @@
     </div>
   </div>
 
-  <!-- Comprehensive Terms, Conditions & Privacy Modal -->
+  <!-- Terms & Conditions + Privacy Modal -->
   <div id="legalModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
     <div class="w-full max-w-md smart-surface rounded-2xl p-4 max-h-[82vh] overflow-y-auto text-xs space-y-2.5">
       <div class="flex justify-between items-center pb-2 border-b border-[var(--border-soft)]">
@@ -171,34 +171,19 @@
         <button type="button" onclick="closeLegalModal()" class="smart-box px-2.5 py-1 rounded-lg font-bold">✕</button>
       </div>
       <p class="muted-text leading-relaxed">
-        <b>1. No Refund Policy:</b> Smart card/QR activation ya digital setup start hone ke baad paid fees kisi bhi sthiti mein non-refundable hain.
+        <b>1. No Refund Policy:</b> Smart card/QR activation ya digital setup start hone ke baad paid fees non-refundable hain.
       </p>
       <p class="muted-text leading-relaxed">
-        <b>2. Acceptance &amp; Usage:</b> Card/service ka upyog, activation ya payment karte hi yeh mana jayega ki aapne in sabhi sharton ko padh aur samajh kar sweekar kar liya hai.
+        <b>2. Plan Validity &amp; Renewal:</b> Service selected validity period (years/months/days) tak active rahegi. Expiry ke baad renewal na hone par service expire ho sakti hai.
       </p>
       <p class="muted-text leading-relaxed">
-        <b>3. Plan Validity &amp; Renewal:</b> Service keval chuni gayi validity avadhi (years/months/days) tak active rahegi. Samay samapt hone par renewal na karne par service expire/band ho sakti hai.
+        <b>3. Physical QR / NFC Tamper &amp; Damage:</b> Card ya QR par doosra sticker chipkane, scratch, water/heat damage, ya loss hone par replacement charge alag hoga.
       </p>
       <p class="muted-text leading-relaxed">
-        <b>4. Physical QR / NFC Tamper, Damage &amp; Device Compatibility:</b> Card ya QR par doosra sticker chipkane, scratch, water/heat/chemical damage, bend ya loss hone par naye card/replacement ka shulk alag lagega. Kuch phones mein NFC support na hone par QR scan ka upyog kiya ja sakta hai.
+        <b>4. Offers, Spin/Scratch &amp; Reviews:</b> Discount/coupon/reward ki zimmedari shop owner ki hai. Google, WhatsApp, UPI ya hosting/network downtime ke liye platform zimmedar nahi hoga.
       </p>
       <p class="muted-text leading-relaxed">
-        <b>5. Offers, Spin/Scratch Rewards &amp; Google Reviews:</b> Spin Wheel / Scratch Card ya offer ke tahat diye jane wale discount/coupon/inaam ki poori zimmedari sambandhit dukandar ki hogi (aur yeh dukandar ki sharton/uplabdhata par nirbhar honge); platform kisi cash ya compensation ke liye zimmedar nahi hai. Google review rules, review removal ya listing par kisi bhi prabhav ke liye dukandar swayam zimmedar honge.
-      </p>
-      <p class="muted-text leading-relaxed">
-        <b>6. 24-Hour Lock &amp; Technical Limitations:</b> 24-hour lock browser/device storage par aadharit hai; incognito/other browser, storage clear ya network/device badalne par lock/counter mein antar aa sakta hai. Third-party platforms (Google, WhatsApp, UPI, hosting, database, telecom) ke downtime ya niyam badlav ke liye platform zimmedar nahi hoga.
-      </p>
-      <p class="muted-text leading-relaxed">
-        <b>7. User Changes &amp; Private Feedback Flow:</b> Dukandar ya unke staff dwara settings/links/offers mein kiye gaye badlavon ki zimmedari unki hogi. Private feedback/complaint keval dukandar ke WhatsApp message workflow ke liye hai; bahari platform par kisi bhi pratikriya par platform ka niyantran nahi hai.
-      </p>
-      <p class="muted-text leading-relaxed">
-        <b>8. Content Responsibility, PIN Safety &amp; Suspension:</b> Dukandar dwara dale gaye links, UPI ID, WhatsApp ya offer ki satyata aur kanooni vaidhata dukandar ki hogi. Apna 4-digit Owner PIN surakshit rakhein (0000, 1111, 1234 avoid karein). Galat, fraud ya niyam-viruddh upyog par bina poorv soochana service rokne ka adhikar surakshit hai.
-      </p>
-      <p class="muted-text leading-relaxed">
-        <b>9. Limitation of Liability &amp; Dispute Resolution:</b> Kisi bhi sthiti mein platform ki zimmedari us card/service ke liye bhugtan ki gayi rashi tak seemit rahegi (aur kisi paroksh/parinaami nuksan ya compensation ke liye koi zimmedari nahi hogi). Kisi bhi ashamati ya vivad ki sthiti mein pehle samvad/spashtikaran ke madhyam se suljhan ki prakriya apnai jayegi.
-      </p>
-      <p class="muted-text leading-relaxed">
-        <b>10. Privacy:</b> Customer feedback/inquiry aur shop details keval service aur sampark workflow ke liye upyog hoti hain.
+        <b>5. Privacy &amp; PIN Safety:</b> Customer feedback/inquiry details shop ke contact/WhatsApp workflow ke liye use hoti hain. Apna 4-digit Owner PIN confidential rakhein (0000, 1111, 1234 avoid karein).
       </p>
       <button type="button" onclick="closeLegalModal()" class="w-full accent-btn font-bold py-2.5 rounded-xl mt-2">
         I Understand &amp; Close
@@ -1778,7 +1763,6 @@
         ${errBanner}
         <input id="adminPass" type="password" placeholder="Enter Admin Password" class="w-full p-3 rounded-xl smart-box text-sm" />
         <button onclick="checkAdmin()" class="w-full accent-btn font-bold py-2.5 rounded-xl mt-3 text-sm">Login</button>
-        ${renderLegalFooterNote()}
       `;
       window.checkAdmin = async () => {
         const enteredPass = document.getElementById("adminPass").value;
@@ -1898,7 +1882,6 @@
         </div>
 
         <div id="cardsListContainer" class="space-y-2.5 max-h-[60vh] overflow-y-auto pr-1 text-xs"></div>
-        ${renderLegalFooterNote()}
       `;
 
       document.getElementById("adminSearchInput").oninput = (e) => {
