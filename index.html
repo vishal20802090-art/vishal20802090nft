@@ -1825,7 +1825,6 @@
         ${errBanner}
         <input id="adminPass" type="password" placeholder="Enter Admin Password" class="w-full p-3 rounded-xl smart-box text-sm" />
         <button onclick="checkAdmin()" class="w-full accent-btn font-bold py-2.5 rounded-xl mt-3 text-sm">Login</button>
-        ${renderLegalFooterNote()}
       `;
       window.checkAdmin = async () => {
         const enteredPass = document.getElementById("adminPass").value;
@@ -1945,7 +1944,6 @@
         </div>
 
         <div id="cardsListContainer" class="space-y-2.5 max-h-[60vh] overflow-y-auto pr-1 text-xs"></div>
-        ${renderLegalFooterNote()}
       `;
 
       document.getElementById("adminSearchInput").oninput = (e) => {
