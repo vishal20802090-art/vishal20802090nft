@@ -6,6 +6,8 @@
   <title>Royal VIP Smart Tap</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
   <link id="dynamicFontLink" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@600;700;800&family=Poppins:wght@300;400;500;600;700&display=swap" />
 
   <style>
@@ -174,75 +176,57 @@
       <p class="muted-text leading-relaxed">
         <b>1. Strict No-Refund Policy:</b> Smart card/QR/NFC activation, digital link/profile setup, या plan जारी होने के बाद भुगतान की गई कोई भी राशि वापस (non-refundable) नहीं होगी। बिना ठोस कारण, "मन बदलने", या कम/नहीं चलाने पर रिफंड का दावा मान्य नहीं होगा।
       </p>
-
       <p class="muted-text leading-relaxed">
         <b>2. Plan Validity, Expiry &amp; Renewal:</b> सेवा केवल चुनी गई अवधि (years / months / days) तक ही मान्य रहेगी। वैधता समाप्त होने या समय पर रिन्यू न करने पर कार्ड/सर्विस, ऑफर और रिवॉर्ड फीचर्स बंद या एक्सपायर हो सकते हैं।
       </p>
-
       <p class="muted-text leading-relaxed">
         <b>3. Physical QR / NFC Tampering &amp; Damage:</b> फिजिकल कार्ड या QR पर दूसरा स्टिकर चिपकाने, खरोंचने/उखाड़ने, पानी/आग/तेज़ गर्मी से नुकसान होने, या कार्ड खो जाने पर नया कार्ड/रिप्लेसमेंट शुल्क अलग से लगेगा। हैंडओवर/डिलीवरी के बाद किसी भी फिजिकल छेड़छाड़ या नुकसान की ज़िम्मेदारी संबंधित दुकानदार/यूज़र की होगी।
       </p>
-
       <p class="muted-text leading-relaxed">
         <b>4. Offers, Spin Wheel, Scratch Card &amp; Coupons Liability:</b> कस्टमर को मिलने वाले किसी भी डिस्काउंट, कूपन, फ्री आइटम या रिवॉर्ड को पूरा करने की ज़िम्मेदारी संबंधित दुकानदार की होगी। रिवॉर्ड प्रतिशत, शर्तों या क्लेम को लेकर किसी भी ग्राहक विवाद के लिए हम/प्लेटफ़ॉर्म ज़िम्मेदार नहीं होंगे।
       </p>
-
       <p class="muted-text leading-relaxed">
         <b>5. Google Review Policies &amp; Rating Flow:</b> रिव्यू कॉपी/रीडायरेक्ट या प्राइवेट फ़ीडबैक फ़्लो केवल सुविधा के लिए उपलब्ध है। गूगल या किसी अन्य रिव्यू प्लेटफ़ॉर्म के नियमों का पालन करना और पॉलिसी-विरोधी या फेक रिव्यू से बचना दुकानदार की ज़िम्मेदारी है।
       </p>
-
       <p class="muted-text leading-relaxed">
         <b>6. Third-Party Platform &amp; Infrastructure Disclaimer:</b> Google, WhatsApp, UPI, इंटरनेट, या होस्टिंग/डेटाबेस (जैसे Vercel / Supabase) में किसी भी आउटेज, नीति बदलाव, API/लिंक बदलाव या तकनीकी देरी के लिए हम सीधे ज़िम्मेदार नहीं होंगे।
       </p>
-
       <p class="muted-text leading-relaxed">
         <b>7. 24-Hour Lock Browser Dependency:</b> 24-घंटे का लॉक मुख्य रूप से कस्टमर के ब्राउज़र/डिवाइस स्टोरेज पर आधारित है। यूज़र द्वारा ब्राउज़र/डिवाइस बदलने, डेटा क्लियर करने, या incognito मोड इस्तेमाल करने पर लॉक व्यवहार अलग हो सकता है।
       </p>
-
       <p class="muted-text leading-relaxed">
         <b>8. Unique PIN &amp; Owner Access Responsibility:</b> हर कार्ड के लिए अलग 4-डिजिट Owner PIN सेट करना और उसे गोपनीय रखना ज़रूरी है (0000, 1111, 1234 जैसे आसान/कॉमन PIN न रखें)। PIN लीक होने या शेयर करने से होने वाले किसी भी बदलाव/दुरुपयोग की ज़िम्मेदारी दुकानदार की होगी।
       </p>
-
       <p class="muted-text leading-relaxed">
         <b>9. Prohibited Content &amp; Service Suspension Right:</b> यदि किसी कार्ड या लिंक का उपयोग धोखाधड़ी, अवैध/आपत्तिजनक सामग्री, फ़िशिंग, स्पैम, या नियमों के उल्लंघन के लिए किया जाता है, तो बिना पूर्व सूचना के सेवा/कार्ड सस्पेंड या ब्लॉक करने का अधिकार सुरक्षित है।
       </p>
-
       <p class="muted-text leading-relaxed">
         <b>10. Customer Disputes &amp; Chargeback/Payment Protection:</b> दुकानदार और उसके ग्राहकों के बीच होने वाले किसी भी प्रोडक्ट, सर्विस, पेमेंट या ऑफ़र विवाद में हम पक्षकार नहीं होंगे। वैध एक्टिवेशन और सर्विस डिलीवरी के बाद अनुचित रिफंड या चार्जबैक दावे अस्वीकार्य रहेंगे।
       </p>
-
       <p class="muted-text leading-relaxed">
         <b>11. Privacy &amp; Data Usage Notice:</b> दुकान की जानकारी, लिंक्स, टैप/क्लिक/ब्लॉक काउंटर और कस्टमर द्वारा भेजे गए फ़ीडबैक/इंक्वायरी संदेश केवल स्मार्ट कार्ड संचालन, एनालिटिक्स और संबंधित दुकान से संपर्क/WhatsApp फ़्लो के लिए उपयोग होते हैं। कृपया संवेदनशील पासवर्ड या बैंक/UPI पिन साझा न करें।
       </p>
-
       <p class="muted-text leading-relaxed">
         <b>12. Shop Closure, Relocation &amp; Non-Usage:</b> यदि दुकानदार अपनी दुकान बंद करता है, स्थान बदलता है, या कार्ड/QR का स्वयं उपयोग नहीं करता है, तो इससे प्लान अवधि बढ़ाने या रिफंड का कोई अधिकार नहीं बनेगा।
       </p>
-
       <p class="muted-text leading-relaxed">
         <b>13. Accuracy of Links, UPI &amp; Submitted Details:</b> कार्ड में डाले गए Google लिंक, WhatsApp नंबर, UPI ID, ऑफ़र टेक्स्ट और कस्टम लिंक्स की शुद्धता व वैधता की पूरी ज़िम्मेदारी संबंधित दुकानदार/यूज़र की होगी। गलत लिंक या गलत पेमेंट डिटेल से होने वाले नुकसान के लिए हम ज़िम्मेदार नहीं होंगे।
       </p>
-
       <p class="muted-text leading-relaxed">
         <b>14. Handover Confirmation &amp; Policy Updates:</b> कार्ड/QR के सही स्थिति में मिलने या एक्टिव होने के बाद बाद में की गई किसी भी मनगढ़ंत शिकायत पर विचार नहीं किया जाएगा, और सिस्टम/सुरक्षा सुधारों के अनुसार नियमों में समय-समय पर आवश्यक अपडेट किए जा सकेंगे।
       </p>
-
       <p class="muted-text leading-relaxed">
         <b>15. Reward / Game Misuse &amp; Verification:</b> स्पिन या स्क्रैच रिवॉर्ड का सत्यापन और अंतिम निर्णय दुकानदार के स्तर पर रहेगा; किसी भी डुप्लिकेट, फ़र्जी, या बार-बार किए गए प्रयास के लिए सिस्टम या विक्रेता की ज़िम्मेदारी नहीं होगी।
       </p>
-
       <p class="muted-text leading-relaxed">
         <b>16. Device Compatibility &amp; Physical Placement:</b> NFC टैप या QR स्कैन ग्राहक के फ़ोन की हार्डवेयर/सॉफ्टवेयर सेटिंग, कैमरा/NFC स्थिति और इंटरनेट पर निर्भर करता है; कार्ड को गलत जगह लगाने या खराब रखने से होने वाली असुविधा का दावा मान्य नहीं होगा।
       </p>
-
       <p class="muted-text leading-relaxed">
         <b>17. Legal Compliance &amp; Limitation of Liability:</b> दुकानदार अपने व्यापार, विज्ञापनों, ऑफ़रों और लिंक्स के लिए सभी लागू नियमों/अधिकारों का स्वयं पालन करेगा; किसी भी स्थिति में कुल संभावित दायित्व (liability) संबंधित कार्ड/सेवा के लिए भुगतान की गई राशि तक ही सीमित रहेगा (जहाँ कानून अनुमति दे), और यह T&amp;C केवल सेवा की शर्तें हैं, कोई औपचारिक कानूनी सलाह नहीं।
       </p>
-
       <p class="muted-text leading-relaxed">
         <b>18. Device App Behavior &amp; Pop-Up / Clipboard Limits:</b> ब्राउज़र या फ़ोन में पॉप-अप ब्लॉक होने, क्लिपबोर्ड परमिशन न मिलने, या WhatsApp/UPI ऐप लॉगिन/इंस्टॉल न होने के कारण रीडायरेक्ट या मैसेज भेजने में आने वाली रुकावट के लिए सिस्टम/विक्रेता ज़िम्मेदार नहीं होगा।
       </p>
-
       <p class="muted-text leading-relaxed">
         <b>19. Post-Delivery Inspection &amp; No Subsequent Claims:</b> कार्ड, QR या स्टैंड की डिलीवरी/हैंडओवर के समय ही उसकी भौतिक स्थिति और एक्टिवेशन जांच लें; बाद में किसी भी पुराने/अतिरिक्त दावे या बिना आधार के शिकायत पर विचार नहीं किया जाएगा।
       </p>
@@ -322,8 +306,17 @@
       showRuntimeError("Init Error: " + (sdkErr?.message || String(sdkErr)));
     }
 
+    function resolveCardIdFromLocation() {
+      const params = new URLSearchParams(window.location.search);
+      const qId = (params.get("id") || "").trim();
+      if (qId) return qId.toUpperCase();
+      const match = window.location.pathname.match(/\/c\/([^/?#]+)/i);
+      if (match && match[1]) return decodeURIComponent(match[1]).trim().toUpperCase();
+      return "";
+    }
+
     const params = new URLSearchParams(window.location.search);
-    const cardId = (params.get("id") || "").toUpperCase();
+    const cardId = resolveCardIdFromLocation();
     const isAdmin = params.get("admin") === "true";
 
     const UI_TEXT = {
@@ -1838,6 +1831,418 @@
       };
     }
 
+    function readFileAsDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function loadImageElement(src) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload = () => resolve(img);
+        img.onerror = reject;
+        img.src = src;
+      });
+    }
+
+    function drawRoundedRectPath(ctx, x, y, w, h, r) {
+      const radius = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.arcTo(x + w, y, x + w, y + h, radius);
+      ctx.arcTo(x + w, y + h, x, y + h, radius);
+      ctx.arcTo(x, y + h, x, y, radius);
+      ctx.arcTo(x, y, x + w, y, radius);
+      ctx.closePath();
+    }
+
+    function isSupportedImageName(filename) {
+      return /\.(png|jpe?g|webp)$/i.test(filename || "") && !/__MACOSX\//.test(filename || "");
+    }
+
+    function mimeFromFilename(filename) {
+      if (/\.jpe?g$/i.test(filename)) return "image/jpeg";
+      if (/\.webp$/i.test(filename)) return "image/webp";
+      return "image/png";
+    }
+
+    function registerCustomDesign(fileName, dataUrl, mapObj, listArr) {
+      const cleanFileName = (fileName || "").split("/").pop();
+      listArr.push({ name: cleanFileName, dataUrl });
+
+      const baseName = cleanFileName.replace(/\.[^/.]+$/, "").trim().toUpperCase();
+      if (baseName) {
+        mapObj[baseName] = dataUrl;
+        const digitsOnly = baseName.replace(/[^0-9]/g, "");
+        if (digitsOnly) {
+          mapObj[digitsOnly] = dataUrl;
+          const parsedInt = parseInt(digitsOnly, 10);
+          if (!Number.isNaN(parsedInt)) {
+            mapObj[String(parsedInt)] = dataUrl;
+          }
+        }
+      }
+    }
+
+    async function handleZipCustomDesignsUpload(zipFile, mapObj, listArr, countEl, onDone) {
+      if (!zipFile || !window.JSZip) return;
+      countEl.textContent = "ZIP read ho rahi hai...";
+      const zip = await JSZip.loadAsync(zipFile);
+      const entries = Object.values(zip.files)
+        .filter(f => !f.dir && isSupportedImageName(f.name))
+        .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+
+      for (const entry of entries) {
+        const base64 = await entry.async("base64");
+        const dataUrl = `data:${mimeFromFilename(entry.name)};base64,${base64}`;
+        registerCustomDesign(entry.name, dataUrl, mapObj, listArr);
+      }
+
+      countEl.textContent = `${listArr.length} custom designs loaded from ZIP`;
+      if (typeof onDone === "function") onDone();
+    }
+
+    function openBulkQrMergeStudio(originUrl) {
+      const cleanBase = String(originUrl || window.location.origin).replace(/\/+$/, "");
+      let masterImgDataUrl = "";
+      let customDesignMap = {};
+      let customDesignList = [];
+
+      app.innerHTML = `
+        <div class="flex justify-between items-center mb-2 pb-2 border-b border-[var(--border-soft)]">
+          <h2 class="text-sm font-extrabold brand-heading">Bulk QR + Design Merge</h2>
+          <button type="button" onclick="renderAdminPanel()" class="smart-box text-[10px] px-2.5 py-1 rounded-lg font-bold">← Back</button>
+        </div>
+
+        <div class="space-y-2.5 text-xs max-h-[74vh] overflow-y-auto pr-1">
+          <div class="smart-box p-2.5 rounded-xl space-y-2">
+            <p class="font-bold">1. Card ID Range &amp; DB Registration (?id=&lt;ID&gt;):</p>
+            <div class="grid grid-cols-3 gap-1.5">
+              <div><span class="text-[10px] muted-text">Prefix</span><input id="m_prefix" value="V" placeholder="jaise: V ya blank" class="w-full p-1.5 rounded smart-box text-center" /></div>
+              <div><span class="text-[10px] muted-text">Start Num *</span><input id="m_start" type="text" value="01" class="w-full p-1.5 rounded smart-box text-center font-bold" /></div>
+              <div><span class="text-[10px] muted-text">End Num *</span><input id="m_end" type="text" value="03" class="w-full p-1.5 rounded smart-box text-center font-bold" /></div>
+            </div>
+            <label class="flex items-center justify-between pt-1">
+              <span>DB mein Inactive + Unique PIN create karein</span>
+              <input type="checkbox" id="m_create_db" checked class="w-4 h-4" />
+            </label>
+          </div>
+
+          <div class="smart-box p-2.5 rounded-xl space-y-2">
+            <p class="font-bold">2. Design Mode (Master ya ZIP / Multiple Custom Designs):</p>
+            <select id="m_mode" class="w-full p-2 rounded-lg smart-box font-semibold">
+              <option value="master" selected>Single Master Design (Sabhi cards par 1 design)</option>
+              <option value="custom">Multiple Custom Designs (ZIP ya multiple images)</option>
+            </select>
+
+            <div id="masterUploadBox">
+              <label class="text-[11px] muted-text block mb-1">Master Background Image (PNG/JPG):</label>
+              <input id="m_master_file" type="file" accept="image/*" class="w-full text-[11px]" />
+            </div>
+
+            <div id="customUploadBox" class="hidden space-y-1.5">
+              <label class="text-[11px] muted-text block">ZIP File Upload karein (andar V01.png, V02.png ya 0101.png...):</label>
+              <input id="m_zip_file" type="file" accept=".zip,application/zip" class="w-full text-[11px]" />
+
+              <label class="text-[11px] muted-text block pt-1">Ya Multiple Images chunein:</label>
+              <input id="m_custom_files" type="file" accept="image/*" multiple class="w-full text-[11px]" />
+              <p id="m_custom_count" class="text-[10px] muted-text">0 designs loaded</p>
+            </div>
+          </div>
+
+          <div class="smart-box p-2.5 rounded-xl space-y-2">
+            <p class="font-bold">3. QR Quiet Zone (White Box) &amp; Position:</p>
+            <label class="flex items-center justify-between">
+              <span>Clean White Quiet Zone Box behind QR</span>
+              <input type="checkbox" id="m_qz_on" checked class="w-4 h-4" />
+            </label>
+            <div class="grid grid-cols-3 gap-1.5">
+              <div><span class="text-[10px] muted-text">Quiet Pad (px)</span><input id="m_qz_pad" type="number" value="18" min="0" max="120" class="w-full p-1.5 rounded smart-box text-center" /></div>
+              <div><span class="text-[10px] muted-text">Box Radius</span><input id="m_qz_rad" type="number" value="14" min="0" max="80" class="w-full p-1.5 rounded smart-box text-center" /></div>
+              <div><span class="text-[10px] muted-text">QR Size (px)</span><input id="m_qr_size" type="number" value="240" min="90" max="900" class="w-full p-1.5 rounded smart-box text-center" /></div>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <div><span class="text-[10px] muted-text">QR X Pos (px)</span><input id="m_qr_x" type="number" value="280" class="w-full p-1.5 rounded smart-box text-center" /></div>
+              <div><span class="text-[10px] muted-text">QR Y Pos (px)</span><input id="m_qr_y" type="number" value="220" class="w-full p-1.5 rounded smart-box text-center" /></div>
+            </div>
+          </div>
+
+          <div class="smart-box p-2.5 rounded-xl space-y-2">
+            <p class="font-bold">4. Print Tag (#V01) Position &amp; Style:</p>
+            <label class="flex items-center justify-between">
+              <span>Print #ID Tag on Card</span>
+              <input type="checkbox" id="m_id_on" checked class="w-4 h-4" />
+            </label>
+            <div class="grid grid-cols-3 gap-1.5">
+              <div><span class="text-[10px] muted-text">ID X Pos</span><input id="m_id_x" type="number" value="400" class="w-full p-1.5 rounded smart-box text-center" /></div>
+              <div><span class="text-[10px] muted-text">ID Y Pos</span><input id="m_id_y" type="number" value="495" class="w-full p-1.5 rounded smart-box text-center" /></div>
+              <div><span class="text-[10px] muted-text">Font Size</span><input id="m_id_fs" type="number" value="28" min="12" max="120" class="w-full p-1.5 rounded smart-box text-center" /></div>
+            </div>
+          </div>
+
+          <div class="smart-box p-2.5 rounded-xl text-center">
+            <div class="flex justify-between items-center mb-1.5">
+              <span class="font-bold text-[11px]">Live Preview:</span>
+              <select id="m_preview_idx" class="p-1 rounded smart-box text-[11px] font-bold"></select>
+            </div>
+            <canvas id="mergePreviewCanvas" width="800" height="540" class="w-full rounded-xl border border-[var(--border-soft)] bg-white"></canvas>
+          </div>
+
+          <div class="flex gap-2 pt-1">
+            <button type="button" id="btnGenerateZip" class="flex-1 accent-btn py-2.5 rounded-xl font-extrabold">
+              Generate &amp; Download ZIP
+            </button>
+          </div>
+          <p id="m_status_msg" class="text-[11px] muted-text text-center"></p>
+        </div>
+      `;
+
+      const modeSelect = document.getElementById("m_mode");
+      modeSelect.onchange = () => {
+        const isCustom = modeSelect.value === "custom";
+        document.getElementById("masterUploadBox").classList.toggle("hidden", isCustom);
+        document.getElementById("customUploadBox").classList.toggle("hidden", !isCustom);
+        refreshPreviewSelectorAndCanvas();
+      };
+
+      document.getElementById("m_master_file").onchange = async (e) => {
+        const f = e.target.files?.[0];
+        if (f) {
+          masterImgDataUrl = await readFileAsDataUrl(f);
+          refreshPreviewSelectorAndCanvas();
+        }
+      };
+
+      document.getElementById("m_zip_file").onchange = async (e) => {
+        const zf = e.target.files?.[0];
+        if (!zf) return;
+        customDesignMap = {};
+        customDesignList = [];
+        try {
+          await handleZipCustomDesignsUpload(
+            zf,
+            customDesignMap,
+            customDesignList,
+            document.getElementById("m_custom_count"),
+            refreshPreviewSelectorAndCanvas
+          );
+        } catch (zipErr) {
+          alert("ZIP read error: " + (zipErr?.message || String(zipErr)));
+        }
+      };
+
+      document.getElementById("m_custom_files").onchange = async (e) => {
+        const files = Array.from(e.target.files || []);
+        customDesignMap = {};
+        customDesignList = [];
+        for (const f of files) {
+          const dataUrl = await readFileAsDataUrl(f);
+          registerCustomDesign(f.name, dataUrl, customDesignMap, customDesignList);
+        }
+        document.getElementById("m_custom_count").textContent = `${customDesignList.length} custom designs loaded`;
+        refreshPreviewSelectorAndCanvas();
+      };
+
+      function getRangeSpec() {
+        const manualPrefix = (document.getElementById("m_prefix").value || "").trim().toUpperCase();
+        const rawStart = (document.getElementById("m_start").value || "01").trim().toUpperCase();
+        const rawEnd = (document.getElementById("m_end").value || rawStart).trim().toUpperCase();
+
+        const startMatch = rawStart.match(/^([A-Z]*)(\d+)$/);
+        const endMatch = rawEnd.match(/^([A-Z]*)(\d+)$/);
+
+        if (startMatch && endMatch) {
+          const inferredPrefix = manualPrefix || startMatch[1] || "";
+          const sNum = parseInt(startMatch[2], 10);
+          const eNum = parseInt(endMatch[2], 10);
+          const padLen = startMatch[2].length;
+          const ids = [];
+
+          if (!Number.isNaN(sNum) && !Number.isNaN(eNum) && sNum <= eNum && (eNum - sNum) <= 500) {
+            for (let i = sNum; i <= eNum; i++) {
+              const numStr = padLen > 1 && String(i).length < padLen ? String(i).padStart(padLen, "0") : String(i);
+              ids.push(`${inferredPrefix}${numStr}`);
+            }
+          }
+          return { prefix: inferredPrefix, sNum, eNum, ids };
+        }
+
+        const fallbackNum = parseInt(rawStart.replace(/[^0-9]/g, ""), 10);
+        return {
+          prefix: manualPrefix,
+          sNum: Number.isNaN(fallbackNum) ? 1 : fallbackNum,
+          eNum: Number.isNaN(fallbackNum) ? 1 : fallbackNum,
+          ids: rawStart ? [`${manualPrefix}${rawStart}`] : []
+        };
+      }
+
+      function getConfigFromUI() {
+        return {
+          mode: document.getElementById("m_mode").value,
+          qzOn: document.getElementById("m_qz_on").checked,
+          qzPad: Math.max(0, parseInt(document.getElementById("m_qz_pad").value, 10) || 0),
+          qzRad: Math.max(0, parseInt(document.getElementById("m_qz_rad").value, 10) || 0),
+          qrSize: Math.max(80, parseInt(document.getElementById("m_qr_size").value, 10) || 220),
+          qrX: parseInt(document.getElementById("m_qr_x").value, 10) || 0,
+          qrY: parseInt(document.getElementById("m_qr_y").value, 10) || 0,
+          idOn: document.getElementById("m_id_on").checked,
+          idX: parseInt(document.getElementById("m_id_x").value, 10) || 0,
+          idY: parseInt(document.getElementById("m_id_y").value, 10) || 0,
+          idFs: Math.max(12, parseInt(document.getElementById("m_id_fs").value, 10) || 28)
+        };
+      }
+
+      function pickBackgroundForCard(cId, indexInRange, cfg) {
+        if (cfg.mode === "custom") {
+          const upper = String(cId || "").toUpperCase();
+          const digits = upper.replace(/[^0-9]/g, "");
+          const unpadded = digits ? String(parseInt(digits, 10)) : "";
+
+          if (customDesignMap[upper]) return customDesignMap[upper];
+          if (digits && customDesignMap[digits]) return customDesignMap[digits];
+          if (unpadded && customDesignMap[unpadded]) return customDesignMap[unpadded];
+          if (customDesignList[indexInRange]) return customDesignList[indexInRange].dataUrl;
+          return masterImgDataUrl || "";
+        }
+        return masterImgDataUrl || "";
+      }
+
+      async function renderSingleCardToCanvas(canvasEl, cId, indexInRange, cfg) {
+        const ctx = canvasEl.getContext("2d");
+        const bgSrc = pickBackgroundForCard(cId, indexInRange, cfg);
+
+        if (bgSrc) {
+          const bgImg = await loadImageElement(bgSrc);
+          canvasEl.width = bgImg.naturalWidth || 800;
+          canvasEl.height = bgImg.naturalHeight || 500;
+          ctx.clearRect(0, 0, canvasEl.width, canvasEl.height);
+          ctx.drawImage(bgImg, 0, 0, canvasEl.width, canvasEl.height);
+        } else {
+          canvasEl.width = 800;
+          canvasEl.height = 500;
+          ctx.fillStyle = "#141416";
+          ctx.fillRect(0, 0, canvasEl.width, canvasEl.height);
+        }
+
+        const targetUrl = `${cleanBase}/?id=${encodeURIComponent(cId)}`;
+        const qrDataUrl = await QRCode.toDataURL(targetUrl, {
+          width: cfg.qrSize,
+          margin: 1,
+          color: { dark: "#000000", light: "#FFFFFF" }
+        });
+        const qrImg = await loadImageElement(qrDataUrl);
+
+        if (cfg.qzOn) {
+          const bx = cfg.qrX - cfg.qzPad;
+          const by = cfg.qrY - cfg.qzPad;
+          const bw = cfg.qrSize + cfg.qzPad * 2;
+          const bh = cfg.qrSize + cfg.qzPad * 2;
+          ctx.save();
+          ctx.fillStyle = "#FFFFFF";
+          drawRoundedRectPath(ctx, bx, by, bw, bh, cfg.qzRad);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        ctx.drawImage(qrImg, cfg.qrX, cfg.qrY, cfg.qrSize, cfg.qrSize);
+
+        if (cfg.idOn) {
+          ctx.save();
+          ctx.font = `800 ${cfg.idFs}px Poppins, sans-serif`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillStyle = "#FFFFFF";
+          ctx.strokeStyle = "#1E1718";
+          ctx.lineWidth = Math.max(3, Math.round(cfg.idFs / 8));
+          ctx.strokeText(`#${cId}`, cfg.idX, cfg.idY);
+          ctx.fillText(`#${cId}`, cfg.idX, cfg.idY);
+          ctx.restore();
+        }
+      }
+
+      async function refreshPreviewSelectorAndCanvas() {
+        const { ids } = getRangeSpec();
+        const safeIds = ids.length > 0 ? ids : ["V01"];
+        const sel = document.getElementById("m_preview_idx");
+        const prevVal = sel.value;
+        sel.innerHTML = safeIds.map((id, i) => `<option value="${i}">${id} (${cleanBase}/?id=${id})</option>`).join("");
+        if (prevVal && parseInt(prevVal, 10) < safeIds.length) sel.value = prevVal;
+        const idx = parseInt(sel.value, 10) || 0;
+        const previewCanvas = document.getElementById("mergePreviewCanvas");
+        await renderSingleCardToCanvas(previewCanvas, safeIds[idx], idx, getConfigFromUI());
+      }
+
+      ["m_prefix", "m_start", "m_end", "m_qz_on", "m_qz_pad", "m_qz_rad", "m_qr_size", "m_qr_x", "m_qr_y", "m_id_on", "m_id_x", "m_id_y", "m_id_fs", "m_preview_idx"]
+        .forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.addEventListener("input", refreshPreviewSelectorAndCanvas);
+          if (el) el.addEventListener("change", refreshPreviewSelectorAndCanvas);
+        });
+
+      refreshPreviewSelectorAndCanvas();
+
+      document.getElementById("btnGenerateZip").onclick = async () => {
+        const statusEl = document.getElementById("m_status_msg");
+        const { prefix, sNum, eNum, ids } = getRangeSpec();
+        if (ids.length === 0 || ids.length > 500) {
+          return alert("Range 1 se 500 cards ke beech rakhein (Start <= End)");
+        }
+
+        const createDb = document.getElementById("m_create_db").checked;
+        if (createDb) {
+          statusEl.textContent = "Database mein cards & unique PINs create ho rahe hain...";
+          const { error } = await db.rpc("admin_bulk_create_cards", {
+            p_admin_pass: sessionAdminPass,
+            p_prefix: prefix,
+            p_start_num: sNum,
+            p_end_num: eNum
+          });
+          if (runDbError("Bulk DB Create Error", error)) {
+            statusEl.textContent = "";
+            return;
+          }
+        }
+
+        const cfg = getConfigFromUI();
+        if (cfg.mode === "master" && !masterImgDataUrl) {
+          return alert("Single Master Design ke liye background image upload karein");
+        }
+        if (cfg.mode === "custom" && customDesignList.length === 0 && !masterImgDataUrl) {
+          return alert("Multiple Custom Designs ke liye ZIP ya images upload karein");
+        }
+
+        const zip = new JSZip();
+        const workCanvas = document.createElement("canvas");
+        let csvRows = ["card_id,card_url,status_initial"];
+
+        for (let i = 0; i < ids.length; i++) {
+          const cId = ids[i];
+          const cardUrl = `${cleanBase}/?id=${cId}`;
+          statusEl.textContent = `Merging ${i + 1}/${ids.length}: ${cId}...`;
+          await renderSingleCardToCanvas(workCanvas, cId, i, cfg);
+          const dataUrl = workCanvas.toDataURL("image/png");
+          const base64Data = dataUrl.split(",")[1];
+          zip.file(`cards/${cId}.png`, base64Data, { base64: true });
+          csvRows.push(`${cId},${cardUrl},inactive`);
+        }
+
+        zip.file("cards_manifest.csv", csvRows.join("\n"));
+        statusEl.textContent = "ZIP file ban rahi hai...";
+        const blob = await zip.generateAsync({ type: "blob" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = `SmartTap_${ids[0]}_to_${ids[ids.length - 1]}.zip`;
+        a.click();
+
+        statusEl.textContent = `Done! ${ids.length} merged cards + CSV ZIP download ho gayi.`;
+      };
+    }
+
     async function renderAdminPanel(preloadedBundle = null) {
       if (!db || !sessionAdminPass) return;
 
@@ -1861,7 +2266,7 @@
 
       renderGlobalStrip(curSettings);
 
-      const baseUrl = window.location.origin + window.location.pathname;
+      const baseUrl = window.location.origin;
       window.allCardsCache = cards;
       let searchQuery = "";
       let activeFilter = "all";
@@ -1887,6 +2292,7 @@
           const offerOn = isOfferActive(c);
           const rewardModeNow = getActiveRewardMode(c);
           const rewardOn = rewardModeNow !== "none";
+          const safeShopName = String(c.shop_name || "").replace(/'/g, "\\'");
           return `
           <div class="smart-box p-3 rounded-xl">
             <div class="flex justify-between items-center font-bold text-sm">
@@ -1912,13 +2318,14 @@
               </button>
             </div>
 
-            <p class="muted-text mt-1.5 break-all">Link: ${baseUrl}?id=${c.card_id}</p>
+            <p class="muted-text mt-1.5 break-all">Link: ${baseUrl}/?id=${c.card_id}</p>
             ${c.expires_at ? `<p class="muted-text mt-0.5">PIN: <b>${c.owner_pin || 'Not Set'}</b> | Valid: <b>${new Date(c.expires_at).toLocaleDateString()}</b></p>` : `<p class="muted-text mt-0.5">PIN: <b>${c.owner_pin || 'Not Set'}</b></p>`}
 
             <div class="flex gap-1.5 mt-2 pt-2 border-t border-[var(--border-soft)]">
               <button onclick="openCardScreen('${c.card_id}', 'plan')" class="flex-1 smart-box px-2 py-1.5 rounded font-semibold">1. Plan &amp; Info</button>
               <button onclick="openCardScreen('${c.card_id}', 'design')" class="flex-1 accent-btn px-2 py-1.5 rounded font-semibold">2. Timers &amp; ON/OFF</button>
               <button onclick="openCardScreen('${c.card_id}', 'owner')" class="flex-1 smart-box px-2 py-1.5 rounded font-semibold">3. Owner Access</button>
+              <button onclick="deleteCard('${c.card_id}', '${safeShopName}')" class="smart-box px-2.5 py-1.5 rounded font-bold text-red-700">Delete</button>
             </div>
           </div>
         `;}).join("") || emptyMsg;
@@ -1927,9 +2334,10 @@
       app.innerHTML = `
         <div class="flex justify-between items-center mb-2.5 pb-2 border-b border-[var(--border-soft)]">
           <h2 class="text-sm font-bold brand-heading">Master Control (${window.allCardsCache.length})</h2>
-          <div class="flex gap-1.5">
-            <button onclick="openBroadcastEditor()" class="smart-box text-[10px] px-2.5 py-1.5 rounded-lg font-bold">Top Strip</button>
-            <button onclick="createNewCard()" class="accent-btn text-[10px] px-2.5 py-1.5 rounded-lg font-bold">+ New Card</button>
+          <div class="flex gap-1">
+            <button onclick="openBulkQrMergeStudio('${baseUrl}')" class="smart-box text-[10px] px-2 py-1.5 rounded-lg font-bold">QR &amp; Merge</button>
+            <button onclick="openBroadcastEditor()" class="smart-box text-[10px] px-2 py-1.5 rounded-lg font-bold">Top Strip</button>
+            <button onclick="createNewCard()" class="accent-btn text-[10px] px-2 py-1.5 rounded-lg font-bold">+ New Card</button>
           </div>
         </div>
 
@@ -2051,6 +2459,19 @@
           p_updates: { status: newStatus }
         });
         if (runDbError("Toggle Status Error", error)) return;
+        renderAdminPanel();
+      };
+
+      window.deleteCard = async (id, shopName) => {
+        const label = shopName ? `${id} (${shopName})` : id;
+        if (!confirm(`Permanently DELETE ${label}? Yeh record database se hamesha ke liye mit jayega.`)) return;
+
+        const { error } = await db.rpc("admin_delete_card", {
+          p_admin_pass: sessionAdminPass,
+          p_card_id: id
+        });
+        if (runDbError("Delete Card Error", error)) return;
+        alert(`${id} delete ho gaya!`);
         renderAdminPanel();
       };
 
