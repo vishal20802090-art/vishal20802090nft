@@ -6,7 +6,15 @@
   <title>Royal VIP Smart Tap</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js" onerror="loadFallbackQrScript()"></script>
+  <script>
+    function loadFallbackQrScript() {
+      if (window.QRCode) return;
+      const s = document.createElement("script");
+      s.src = "https://unpkg.com/qrcode@1.5.4/build/qrcode.min.js";
+      document.head.appendChild(s);
+    }
+  </script>
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
   <link id="dynamicFontLink" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@600;700;800&family=Poppins:wght@300;400;500;600;700&display=swap" />
 
@@ -1907,11 +1915,46 @@
       if (typeof onDone === "function") onDone();
     }
 
+    async function buildQrImageDataUrl(text, sizePx) {
+      if (window.QRCode && typeof window.QRCode.toDataURL === "function") {
+        try {
+          const url = await window.QRCode.toDataURL(text, {
+            width: sizePx,
+            margin: 1,
+            color: { dark: "#000000", light: "#FFFFFF" }
+          });
+          if (url) return { dataUrl: url, ok: true };
+        } catch (e) {}
+      }
+
+      try {
+        const apiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=${sizePx}x${sizePx}&margin=6&data=${encodeURIComponent(text)}`;
+        const resp = await fetch(apiUrl);
+        if (resp.ok) {
+          const blob = await resp.blob();
+          const dataUrl = await readFileAsDataUrl(blob);
+          if (dataUrl) return { dataUrl, ok: true };
+        }
+      } catch (e) {}
+
+      return { dataUrl: null, ok: false };
+    }
+
     function openBulkQrMergeStudio(originUrl) {
       const cleanBase = String(originUrl || window.location.origin).replace(/\/+$/, "");
       let masterImgDataUrl = "";
       let customDesignMap = {};
       let customDesignList = [];
+      let perCardOverrides = {};
+      let failedQrCardIds = new Set();
+
+      function getCardOverride(cId) {
+        return perCardOverrides[cId] || { imgDataUrl: "", qrOff: false };
+      }
+
+      function setCardOverride(cId, patch) {
+        perCardOverrides[cId] = { ...getCardOverride(cId), ...patch };
+      }
 
       app.innerHTML = `
         <div class="flex justify-between items-center mb-2 pb-2 border-b border-[var(--border-soft)]">
@@ -1991,6 +2034,26 @@
               <select id="m_preview_idx" class="p-1 rounded smart-box text-[11px] font-bold"></select>
             </div>
             <canvas id="mergePreviewCanvas" width="800" height="540" class="w-full rounded-xl border border-[var(--border-soft)] bg-white"></canvas>
+          </div>
+
+          <div id="qrStatusFixBox" class="smart-box p-2.5 rounded-xl space-y-2">
+            <p class="font-bold text-[11px]">QR Status &amp; Card Design / QR Control:</p>
+            <p id="qrFailedSummary" class="text-[10px] muted-text">Sabhi cards ke liye QR ready hai.</p>
+
+            <div class="flex items-center gap-1.5">
+              <select id="fixCardSelect" class="flex-1 min-w-0 p-1.5 rounded smart-box text-[11px] font-bold"></select>
+              <button type="button" id="btnToggleCardQrOff" class="smart-box px-2 py-1.5 rounded text-[10px] font-bold shrink-0">
+                QR: ON
+              </button>
+            </div>
+
+            <div class="flex items-center gap-1.5">
+              <label class="text-[10px] muted-text shrink-0">Card PNG/JPG Badlein:</label>
+              <input id="fixCardImageInput" type="file" accept="image/*" class="flex-1 min-w-0 text-[10px]" />
+              <button type="button" id="btnResetCardOverride" class="smart-box px-2 py-1 rounded text-[10px] shrink-0">
+                Reset
+              </button>
+            </div>
           </div>
 
           <div class="flex gap-2 pt-1">
@@ -2112,9 +2175,10 @@
         return masterImgDataUrl || "";
       }
 
-      async function renderSingleCardToCanvas(canvasEl, cId, indexInRange, cfg) {
+      async function renderSingleCardToCanvas(canvasEl, cId, indexInRange, cfg, trackFailedSet = null) {
         const ctx = canvasEl.getContext("2d");
-        const bgSrc = pickBackgroundForCard(cId, indexInRange, cfg);
+        const ov = getCardOverride(cId);
+        const bgSrc = ov.imgDataUrl || pickBackgroundForCard(cId, indexInRange, cfg);
 
         if (bgSrc) {
           const bgImg = await loadImageElement(bgSrc);
@@ -2129,27 +2193,33 @@
           ctx.fillRect(0, 0, canvasEl.width, canvasEl.height);
         }
 
-        const targetUrl = `${cleanBase}/?id=${encodeURIComponent(cId)}`;
-        const qrDataUrl = await QRCode.toDataURL(targetUrl, {
-          width: cfg.qrSize,
-          margin: 1,
-          color: { dark: "#000000", light: "#FFFFFF" }
-        });
-        const qrImg = await loadImageElement(qrDataUrl);
+        let qrApplied = false;
 
-        if (cfg.qzOn) {
-          const bx = cfg.qrX - cfg.qzPad;
-          const by = cfg.qrY - cfg.qzPad;
-          const bw = cfg.qrSize + cfg.qzPad * 2;
-          const bh = cfg.qrSize + cfg.qzPad * 2;
-          ctx.save();
-          ctx.fillStyle = "#FFFFFF";
-          drawRoundedRectPath(ctx, bx, by, bw, bh, cfg.qzRad);
-          ctx.fill();
-          ctx.restore();
+        if (!ov.qrOff) {
+          const targetUrl = `${cleanBase}/?id=${encodeURIComponent(cId)}`;
+          const qrRes = await buildQrImageDataUrl(targetUrl, cfg.qrSize);
+
+          if (qrRes.ok && qrRes.dataUrl) {
+            const qrImg = await loadImageElement(qrRes.dataUrl);
+
+            if (cfg.qzOn) {
+              const bx = cfg.qrX - cfg.qzPad;
+              const by = cfg.qrY - cfg.qzPad;
+              const bw = cfg.qrSize + cfg.qzPad * 2;
+              const bh = cfg.qrSize + cfg.qzPad * 2;
+              ctx.save();
+              ctx.fillStyle = "#FFFFFF";
+              drawRoundedRectPath(ctx, bx, by, bw, bh, cfg.qzRad);
+              ctx.fill();
+              ctx.restore();
+            }
+
+            ctx.drawImage(qrImg, cfg.qrX, cfg.qrY, cfg.qrSize, cfg.qrSize);
+            qrApplied = true;
+          } else if (trackFailedSet) {
+            trackFailedSet.add(cId);
+          }
         }
-
-        ctx.drawImage(qrImg, cfg.qrX, cfg.qrY, cfg.qrSize, cfg.qrSize);
 
         if (cfg.idOn) {
           ctx.save();
@@ -2163,6 +2233,34 @@
           ctx.fillText(`#${cId}`, cfg.idX, cfg.idY);
           ctx.restore();
         }
+
+        return { qrApplied, qrOff: Boolean(ov.qrOff) };
+      }
+
+      function syncFixCardControls(ids, failedSet) {
+        const safeIds = ids.length > 0 ? ids : ["V01"];
+        const fixSel = document.getElementById("fixCardSelect");
+        const prevId = fixSel.value;
+        fixSel.innerHTML = safeIds.map(id => {
+          const ov = getCardOverride(id);
+          const flags = [
+            ov.qrOff ? "QR OFF" : (failedSet.has(id) ? "QR Not Loaded" : "QR OK"),
+            ov.imgDataUrl ? "Design Edited" : ""
+          ].filter(Boolean).join(" • ");
+          return `<option value="${id}">${id} (${flags})</option>`;
+        }).join("");
+        if (prevId && safeIds.includes(prevId)) fixSel.value = prevId;
+
+        const activeFixId = fixSel.value || safeIds[0];
+        const ov = getCardOverride(activeFixId);
+        const qrBtn = document.getElementById("btnToggleCardQrOff");
+        qrBtn.textContent = ov.qrOff ? "QR: OFF (Tap ON)" : "QR: ON (Tap OFF)";
+
+        const failedArr = Array.from(failedSet);
+        const summaryEl = document.getElementById("qrFailedSummary");
+        summaryEl.textContent = failedArr.length > 0
+          ? `In cards mein QR load nahi ho paya: ${failedArr.join(", ")} — card chun kar image badlein ya QR OFF karein.`
+          : "Sabhi cards ke liye QR ready hai (ya manually OFF set hai).";
       }
 
       async function refreshPreviewSelectorAndCanvas() {
@@ -2173,8 +2271,19 @@
         sel.innerHTML = safeIds.map((id, i) => `<option value="${i}">${id} (${cleanBase}/?id=${id})</option>`).join("");
         if (prevVal && parseInt(prevVal, 10) < safeIds.length) sel.value = prevVal;
         const idx = parseInt(sel.value, 10) || 0;
+        const targetId = safeIds[idx];
         const previewCanvas = document.getElementById("mergePreviewCanvas");
-        await renderSingleCardToCanvas(previewCanvas, safeIds[idx], idx, getConfigFromUI());
+        try {
+          const res = await renderSingleCardToCanvas(previewCanvas, targetId, idx, getConfigFromUI());
+          if (!res.qrOff && !res.qrApplied) {
+            failedQrCardIds.add(targetId);
+          } else {
+            failedQrCardIds.delete(targetId);
+          }
+        } catch (err) {
+          showRuntimeError("Preview Render Error: " + (err?.message || String(err)));
+        }
+        syncFixCardControls(safeIds, failedQrCardIds);
       }
 
       ["m_prefix", "m_start", "m_end", "m_qz_on", "m_qz_pad", "m_qz_rad", "m_qr_size", "m_qr_x", "m_qr_y", "m_id_on", "m_id_x", "m_id_y", "m_id_fs", "m_preview_idx"]
@@ -2183,6 +2292,38 @@
           if (el) el.addEventListener("input", refreshPreviewSelectorAndCanvas);
           if (el) el.addEventListener("change", refreshPreviewSelectorAndCanvas);
         });
+
+      document.getElementById("btnToggleCardQrOff").onclick = () => {
+        const targetId = document.getElementById("fixCardSelect").value;
+        if (!targetId) return;
+        const cur = getCardOverride(targetId);
+        const nextQrOff = !cur.qrOff;
+        setCardOverride(targetId, { qrOff: nextQrOff });
+        if (nextQrOff) failedQrCardIds.delete(targetId);
+        refreshPreviewSelectorAndCanvas();
+      };
+
+      document.getElementById("fixCardImageInput").onchange = async (e) => {
+        const targetId = document.getElementById("fixCardSelect").value;
+        const f = e.target.files?.[0];
+        if (!targetId || !f) return;
+        const imgDataUrl = await readFileAsDataUrl(f);
+        setCardOverride(targetId, { imgDataUrl });
+        e.target.value = "";
+        refreshPreviewSelectorAndCanvas();
+      };
+
+      document.getElementById("btnResetCardOverride").onclick = () => {
+        const targetId = document.getElementById("fixCardSelect").value;
+        if (!targetId) return;
+        delete perCardOverrides[targetId];
+        refreshPreviewSelectorAndCanvas();
+      };
+
+      document.getElementById("fixCardSelect").onchange = () => {
+        const { ids } = getRangeSpec();
+        syncFixCardControls(ids.length > 0 ? ids : ["V01"], failedQrCardIds);
+      };
 
       refreshPreviewSelectorAndCanvas();
 
@@ -2209,27 +2350,33 @@
         }
 
         const cfg = getConfigFromUI();
-        if (cfg.mode === "master" && !masterImgDataUrl) {
+        const hasAnyOverrideImg = ids.some(id => Boolean(getCardOverride(id).imgDataUrl));
+        if (cfg.mode === "master" && !masterImgDataUrl && !hasAnyOverrideImg) {
           return alert("Single Master Design ke liye background image upload karein");
         }
-        if (cfg.mode === "custom" && customDesignList.length === 0 && !masterImgDataUrl) {
+        if (cfg.mode === "custom" && customDesignList.length === 0 && !masterImgDataUrl && !hasAnyOverrideImg) {
           return alert("Multiple Custom Designs ke liye ZIP ya images upload karein");
         }
 
         const zip = new JSZip();
         const workCanvas = document.createElement("canvas");
-        let csvRows = ["card_id,card_url,status_initial"];
+        let csvRows = ["card_id,card_url,qr_status,status_initial"];
+        const batchFailed = new Set();
 
         for (let i = 0; i < ids.length; i++) {
           const cId = ids[i];
           const cardUrl = `${cleanBase}/?id=${cId}`;
           statusEl.textContent = `Merging ${i + 1}/${ids.length}: ${cId}...`;
-          await renderSingleCardToCanvas(workCanvas, cId, i, cfg);
+          const rStatus = await renderSingleCardToCanvas(workCanvas, cId, i, cfg, batchFailed);
           const dataUrl = workCanvas.toDataURL("image/png");
           const base64Data = dataUrl.split(",")[1];
           zip.file(`cards/${cId}.png`, base64Data, { base64: true });
-          csvRows.push(`${cId},${cardUrl},inactive`);
+          const qrFlag = rStatus.qrOff ? "qr_off" : (rStatus.qrApplied ? "ok" : "qr_not_loaded");
+          csvRows.push(`${cId},${cardUrl},${qrFlag},inactive`);
         }
+
+        failedQrCardIds = batchFailed;
+        syncFixCardControls(ids, failedQrCardIds);
 
         zip.file("cards_manifest.csv", csvRows.join("\n"));
         statusEl.textContent = "ZIP file ban rahi hai...";
@@ -2239,7 +2386,9 @@
         a.download = `SmartTap_${ids[0]}_to_${ids[ids.length - 1]}.zip`;
         a.click();
 
-        statusEl.textContent = `Done! ${ids.length} merged cards + CSV ZIP download ho gayi.`;
+        statusEl.textContent = batchFailed.size > 0
+          ? `ZIP download ho gayi! Dhyan dein, in cards ka QR load nahi hua: ${Array.from(batchFailed).join(", ")}`
+          : `Done! ${ids.length} merged cards + CSV ZIP download ho gayi.`;
       };
     }
 
