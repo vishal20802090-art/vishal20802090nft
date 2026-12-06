@@ -1916,28 +1916,54 @@
     }
 
     async function buildQrImageDataUrl(text, sizePx) {
+      let rawDataUrl = "";
+
       if (window.QRCode && typeof window.QRCode.toDataURL === "function") {
         try {
-          const url = await window.QRCode.toDataURL(text, {
+          rawDataUrl = await window.QRCode.toDataURL(text, {
             width: sizePx,
             margin: 1,
             color: { dark: "#000000", light: "#FFFFFF" }
           });
-          if (url) return { dataUrl: url, ok: true };
         } catch (e) {}
       }
 
-      try {
-        const apiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=${sizePx}x${sizePx}&margin=6&data=${encodeURIComponent(text)}`;
-        const resp = await fetch(apiUrl);
-        if (resp.ok) {
-          const blob = await resp.blob();
-          const dataUrl = await readFileAsDataUrl(blob);
-          if (dataUrl) return { dataUrl, ok: true };
-        }
-      } catch (e) {}
+      if (!rawDataUrl) {
+        try {
+          const apiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=${sizePx}x${sizePx}&margin=4&color=000000&bgcolor=ffffff&data=${encodeURIComponent(text)}`;
+          const resp = await fetch(apiUrl);
+          if (resp.ok) {
+            const blob = await resp.blob();
+            rawDataUrl = await readFileAsDataUrl(blob);
+          }
+        } catch (e) {}
+      }
 
-      return { dataUrl: null, ok: false };
+      if (!rawDataUrl) return { dataUrl: null, ok: false };
+
+      const srcImg = await loadImageElement(rawDataUrl);
+      const c = document.createElement("canvas");
+      c.width = sizePx;
+      c.height = sizePx;
+      const ctx = c.getContext("2d");
+      ctx.clearRect(0, 0, sizePx, sizePx);
+      ctx.drawImage(srcImg, 0, 0, sizePx, sizePx);
+
+      const imgData = ctx.getImageData(0, 0, sizePx, sizePx);
+      const d = imgData.data;
+      for (let i = 0; i < d.length; i += 4) {
+        const lum = (d[i] + d[i + 1] + d[i + 2]) / 3;
+        if (lum < 140) {
+          d[i] = 255;
+          d[i + 1] = 255;
+          d[i + 2] = 255;
+          d[i + 3] = 255;
+        } else {
+          d[i + 3] = 0;
+        }
+      }
+      ctx.putImageData(imgData, 0, 0);
+      return { dataUrl: c.toDataURL("image/png"), ok: true };
     }
 
     function openBulkQrMergeStudio(originUrl) {
@@ -1984,7 +2010,7 @@
             </select>
 
             <div id="masterUploadBox">
-              <label class="text-[11px] muted-text block mb-1">Master Background Image (PNG/JPG):</label>
+              <label class="text-[11px] muted-text block mb-1">Master Background Image (Transparent PNG/JPG):</label>
               <input id="m_master_file" type="file" accept="image/*" class="w-full text-[11px]" />
             </div>
 
@@ -1999,14 +2025,14 @@
           </div>
 
           <div class="smart-box p-2.5 rounded-xl space-y-2">
-            <p class="font-bold">3. QR Quiet Zone (White Box) &amp; Position:</p>
+            <p class="font-bold">3. QR Box &amp; Position (Transparent Default):</p>
             <label class="flex items-center justify-between">
-              <span>Clean White Quiet Zone Box behind QR</span>
-              <input type="checkbox" id="m_qz_on" checked class="w-4 h-4" />
+              <span>White Box behind QR (Off for Transparent)</span>
+              <input type="checkbox" id="m_qz_on" class="w-4 h-4" />
             </label>
             <div class="grid grid-cols-3 gap-1.5">
-              <div><span class="text-[10px] muted-text">Quiet Pad (px)</span><input id="m_qz_pad" type="number" value="18" min="0" max="120" class="w-full p-1.5 rounded smart-box text-center" /></div>
-              <div><span class="text-[10px] muted-text">Box Radius</span><input id="m_qz_rad" type="number" value="14" min="0" max="80" class="w-full p-1.5 rounded smart-box text-center" /></div>
+              <div><span class="text-[10px] muted-text">Quiet Pad (px)</span><input id="m_qz_pad" type="number" value="0" min="0" max="120" class="w-full p-1.5 rounded smart-box text-center" /></div>
+              <div><span class="text-[10px] muted-text">Box Radius</span><input id="m_qz_rad" type="number" value="0" min="0" max="80" class="w-full p-1.5 rounded smart-box text-center" /></div>
               <div><span class="text-[10px] muted-text">QR Size (px)</span><input id="m_qr_size" type="number" value="240" min="90" max="900" class="w-full p-1.5 rounded smart-box text-center" /></div>
             </div>
             <div class="grid grid-cols-2 gap-1.5">
@@ -2033,7 +2059,7 @@
               <span class="font-bold text-[11px]">Live Preview:</span>
               <select id="m_preview_idx" class="p-1 rounded smart-box text-[11px] font-bold"></select>
             </div>
-            <canvas id="mergePreviewCanvas" width="800" height="540" class="w-full rounded-xl border border-[var(--border-soft)] bg-white"></canvas>
+            <canvas id="mergePreviewCanvas" width="800" height="540" class="w-full rounded-xl border border-[var(--border-soft)] bg-zinc-900"></canvas>
           </div>
 
           <div id="qrStatusFixBox" class="smart-box p-2.5 rounded-xl space-y-2">
@@ -2189,8 +2215,7 @@
         } else {
           canvasEl.width = 800;
           canvasEl.height = 500;
-          ctx.fillStyle = "#141416";
-          ctx.fillRect(0, 0, canvasEl.width, canvasEl.height);
+          ctx.clearRect(0, 0, canvasEl.width, canvasEl.height);
         }
 
         let qrApplied = false;
