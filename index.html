@@ -250,12 +250,14 @@
     const SUPABASE_KEY = "sb_publishable_JIMx2yLFjSe2Ked9MouyxQ_XV3wWiUe";
     const YOUR_UPI_PHONE = "8960188867";
     const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+    const TAP_COOLDOWN_MS = 45 * 1000;
 
     const app = document.getElementById("app");
     const errBannerEl = document.getElementById("runtimeErrorBanner");
     let currentLang = "hinglish";
     let db = null;
     let sessionAdminPass = "";
+    const busyActionKeys = new Set();
 
     window.openLegalModal = () => {
       const m = document.getElementById("legalModal");
@@ -276,9 +278,17 @@
       `;
     }
 
+    function canShowInternalDiagnostics() {
+      return Boolean(sessionAdminPass);
+    }
+
     function showRuntimeError(msg) {
       if (!errBannerEl) return;
-      errBannerEl.innerHTML = `<b>Error Detector:</b> ${String(msg || "Unknown error")}`;
+      if (!canShowInternalDiagnostics()) {
+        errBannerEl.classList.add("hidden");
+        return;
+      }
+      errBannerEl.innerHTML = `<b>Admin Diagnostics:</b> ${String(msg || "Unknown error")}`;
       errBannerEl.classList.remove("hidden");
     }
 
@@ -289,20 +299,66 @@
     }
 
     window.onerror = function (message, source, lineno, colno) {
-      showRuntimeError(`${message} [Line ${lineno || "?"}, Col ${colno || "?"}]`);
+      if (canShowInternalDiagnostics()) {
+        showRuntimeError(`${message} [Line ${lineno || "?"}, Col ${colno || "?"}]`);
+      }
     };
 
     window.onunhandledrejection = function (event) {
-      const reason = event.reason?.message || String(event.reason || "Unhandled Promise Rejection");
-      showRuntimeError(`Async Error: ${reason}`);
+      if (canShowInternalDiagnostics()) {
+        const reason = event.reason?.message || String(event.reason || "Unhandled Promise Rejection");
+        showRuntimeError(`Async Error: ${reason}`);
+      }
     };
 
     function runDbError(contextLabel, errorObj) {
       if (!errorObj) return false;
-      const detail = `${contextLabel}: ${errorObj.message || errorObj.details || errorObj.hint || "DB query failed"}`;
-      showRuntimeError(detail);
-      alert(detail);
+      if (canShowInternalDiagnostics()) {
+        const detail = `${contextLabel}: ${errorObj.message || errorObj.details || errorObj.hint || "DB query failed"}`;
+        showRuntimeError(detail);
+        alert(detail);
+      } else {
+        alert("Kripya thodi der baad dobara koshish karein.");
+      }
       return true;
+    }
+
+    async function runGuardedAction(actionKey, btnEl, fn) {
+      if (busyActionKeys.has(actionKey)) return;
+      busyActionKeys.add(actionKey);
+      const prevDisabled = btnEl ? btnEl.disabled : false;
+      if (btnEl) btnEl.disabled = true;
+      try {
+        return await fn();
+      } finally {
+        busyActionKeys.delete(actionKey);
+        if (btnEl) btnEl.disabled = prevDisabled;
+      }
+    }
+
+    function sanitizeExternalUrl(raw) {
+      const val = String(raw || "").trim();
+      if (!val) return "";
+      const lower = val.toLowerCase();
+      if (lower.startsWith("javascript:") || lower.startsWith("data:") || lower.startsWith("vbscript:") || lower.startsWith("file:")) {
+        return "";
+      }
+      if (/^https?:\/\//i.test(val)) return val;
+      if (!/\s/.test(val) && val.includes(".")) return "https://" + val;
+      return "";
+    }
+
+    function shouldCountMetric(cId, metricName) {
+      try {
+        const key = `royal_m_${cId}_${metricName}`;
+        const last = Number(sessionStorage.getItem(key) || "0");
+        const now = Date.now();
+        if (now - last < TAP_COOLDOWN_MS) return false;
+        sessionStorage.setItem(key, String(now));
+        return true;
+      } catch (e) {
+        return true;
+      }
     }
 
     try {
@@ -541,8 +597,9 @@
       document.body.classList.remove("theme-light_rose", "theme-dark_gold", "theme-royal_maroon");
       document.body.classList.add(`theme-${theme}`);
 
-      if (card.custom_bg_url && card.custom_bg_url.trim()) {
-        document.documentElement.style.setProperty("--bg-image", `url("${card.custom_bg_url.trim()}")`);
+      const safeBg = sanitizeExternalUrl(card.custom_bg_url);
+      if (safeBg) {
+        document.documentElement.style.setProperty("--bg-image", `url("${safeBg}")`);
         document.body.classList.add("has-custom-bg");
       } else {
         document.documentElement.style.setProperty("--bg-image", "none");
@@ -551,11 +608,11 @@
 
       const fontPreset = card.font_preset || "default";
       const customFontName = (card.custom_font_name || "").trim();
-      const customFontUrl = (card.custom_font_url || "").trim();
+      const safeFontUrl = sanitizeExternalUrl(card.custom_font_url);
       const fontLinkEl = document.getElementById("dynamicFontLink");
 
-      if (customFontUrl && fontLinkEl) {
-        fontLinkEl.href = customFontUrl;
+      if (safeFontUrl && fontLinkEl) {
+        fontLinkEl.href = safeFontUrl;
       } else if (customFontName && fontLinkEl) {
         fontLinkEl.href = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(customFontName)}:wght@400;600;700;800&display=swap`;
       } else if (fontLinkEl) {
@@ -586,10 +643,11 @@
 
     function renderShopLogoCrest(card) {
       const initial = (card.shop_name || "S").charAt(0).toUpperCase();
-      if (card.logo_url && card.logo_url.trim()) {
+      const safeLogo = sanitizeExternalUrl(card.logo_url);
+      if (safeLogo) {
         return `
           <div class="w-20 h-20 rounded-full overflow-hidden mx-auto border-2 accent-badge flex items-center justify-center shadow-sm">
-            <img src="${card.logo_url.trim()}" alt="${card.shop_name || 'Logo'}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" class="w-full h-full object-cover" />
+            <img src="${safeLogo}" alt="${card.shop_name || 'Logo'}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" class="w-full h-full object-cover" />
             <div style="display:none;" class="w-full h-full accent-btn items-center justify-center text-2xl font-extrabold">${initial}</div>
           </div>
         `;
@@ -604,22 +662,26 @@
     function detectLinkMeta(rawUrl, customName, styleKey = "auto") {
       const line = (rawUrl || "").trim();
       const lower = line.toLowerCase();
-      let href = line;
+      let href = "";
       let icon = "🔗";
       let defaultLabel = "Visit Website";
       let btnClass = "accent-btn";
 
+      if (lower.startsWith("javascript:") || lower.startsWith("data:") || lower.startsWith("vbscript:")) {
+        return null;
+      }
+
       if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(line) || lower.startsWith("mailto:")) {
-        href = `mailto:${line.replace(/^mailto:/i, "")}`;
+        const cleanEmail = line.replace(/^mailto:/i, "").trim();
+        href = `mailto:${encodeURIComponent(cleanEmail)}`;
         icon = "✉️"; defaultLabel = "Send Email";
-        btnClass = "accent-btn";
       } else if (!lower.startsWith("http") && !lower.includes("wa.me") && /^[\d\s+\-()]{10,15}$/.test(line)) {
         const digits = line.replace(/\D/g, "").slice(-10);
         href = `tel:+91${digits}`;
         icon = "📞"; defaultLabel = "Call";
-        btnClass = "accent-btn";
       } else {
-        if (!/^https?:\/\//i.test(href)) href = "https://" + href;
+        href = sanitizeExternalUrl(line);
+        if (!href) return null;
         if (lower.includes("instagram.com") || lower.includes("instagr.am")) {
           icon = "📸"; defaultLabel = "Instagram";
         } else if (lower.includes("facebook.com") || lower.includes("fb.com") || lower.includes("fb.me")) {
@@ -631,7 +693,6 @@
         } else if (lower.includes("maps.google") || lower.includes("goo.gl/maps") || lower.includes("maps.app.goo.gl")) {
           icon = "📍"; defaultLabel = "Location";
         }
-        btnClass = "accent-btn";
       }
 
       if (styleKey && styleKey !== "auto" && LINK_STYLES[styleKey] && LINK_STYLES[styleKey].css) {
@@ -656,7 +717,8 @@
       }
       if (!rawUrl) return "";
       const meta = detectLinkMeta(rawUrl, customName, styleKey);
-      const targetAttr = meta.href.startsWith("tel:") || meta.href.startsWith("mailto:") ? "" : `target="_blank"`;
+      if (!meta || !meta.href) return "";
+      const targetAttr = meta.href.startsWith("tel:") || meta.href.startsWith("mailto:") ? "" : `target="_blank" rel="noopener noreferrer"`;
       return `<a href="${meta.href}" ${targetAttr} class="block w-full text-center ${meta.btnClass} py-2.5 rounded-xl font-semibold text-sm">${meta.icon} ${meta.label}</a>`;
     }
 
@@ -690,7 +752,8 @@
         const iconSpan = row.querySelector(".link-preview-icon");
         const updateIcon = () => {
           const val = urlInput.value.trim();
-          iconSpan.textContent = val ? detectLinkMeta(val, "").icon : "🔗";
+          const meta = val ? detectLinkMeta(val, "") : null;
+          iconSpan.textContent = meta ? meta.icon : "🔗";
         };
         urlInput.addEventListener("input", updateIcon);
         updateIcon();
@@ -802,13 +865,15 @@
 
     function buildShopLinksList(card, t) {
       const actionButtons = [];
-      if (card.show_upi_btn && card.upi_id) {
-        const upiUrl = `upi://pay?pa=${encodeURIComponent(card.upi_id)}&pn=${encodeURIComponent(card.shop_name)}&cu=INR`;
+      if (card.show_upi_btn && card.upi_id && /^[a-zA-Z0-9._-]{2,}@[a-zA-Z0-9.-]{2,}$/.test(card.upi_id.trim())) {
+        const upiUrl = `upi://pay?pa=${encodeURIComponent(card.upi_id.trim())}&pn=${encodeURIComponent(card.shop_name || "Shop")}&cu=INR`;
         actionButtons.push(`<a href="${upiUrl}" class="block w-full text-center accent-btn py-2.5 rounded-xl font-bold text-sm">Pay via UPI</a>`);
       }
       if (card.whatsapp && card.show_wa_btn !== false) {
         const cleanWa = card.whatsapp.replace(/\D/g, "").slice(-10);
-        actionButtons.push(`<a href="https://wa.me/91${cleanWa}?text=Hello%20${encodeURIComponent(card.shop_name)}" target="_blank" class="block w-full text-center accent-btn py-2.5 rounded-xl font-semibold text-sm">💬 ${t.waBtn}</a>`);
+        if (cleanWa.length === 10) {
+          actionButtons.push(`<a href="https://wa.me/91${cleanWa}?text=Hello%20${encodeURIComponent(card.shop_name || "")}" target="_blank" rel="noopener noreferrer" class="block w-full text-center accent-btn py-2.5 rounded-xl font-semibold text-sm">💬 ${t.waBtn}</a>`);
+        }
       }
       if (card.smart_links) {
         card.smart_links.split("\n").forEach(line => {
@@ -898,7 +963,7 @@
 
         window.spinNow = () => {
           const btn = document.getElementById("spinBtn");
-          if (btn.disabled) return;
+          if (!btn || btn.disabled) return;
           btn.disabled = true;
           const winIdx = picked.index < segCount ? picked.index : Math.floor(Math.random() * segCount);
           const wonLabel = wheelItems[winIdx].label;
@@ -987,7 +1052,9 @@
       clearRuntimeError();
 
       const { data: settings, error: settingsErr } = await db.from("app_settings").select("*").eq("id", 1).maybeSingle();
-      if (settingsErr) showRuntimeError("app_settings Load Error: " + settingsErr.message);
+      if (settingsErr && canShowInternalDiagnostics()) {
+        showRuntimeError("app_settings Load Error: " + settingsErr.message);
+      }
       renderGlobalStrip(settings);
 
       if (isAdmin) {
@@ -1004,9 +1071,10 @@
       const { data: card, error } = await db.from("cards").select("*").eq("card_id", cardId).single();
       if (error || !card) {
         applyThemeAndFont({ theme_preset: "light_rose", font_preset: "default" });
-        if (error) showRuntimeError("Card Load Error: " + error.message);
-        const errDetail = error ? `<p class="text-[11px] text-red-600 mt-2 break-words">${error.message}</p>` : "";
-        app.innerHTML = `<div class="text-center py-8 font-semibold">Invalid Card ID (${cardId})${errDetail}${renderLegalFooterNote()}</div>`;
+        if (error && canShowInternalDiagnostics()) {
+          showRuntimeError("Card Load Error: " + error.message);
+        }
+        app.innerHTML = `<div class="text-center py-8 font-semibold">Card unavailable or invalid (${cardId})${renderLegalFooterNote()}</div>`;
         return;
       }
 
@@ -1015,11 +1083,12 @@
       if (card.status === "inactive") return renderActivationForm(card);
       if (card.expires_at && new Date() > new Date(card.expires_at)) return renderExpiredScreen(card);
 
-      const newTaps = (card.total_taps || 0) + 1;
-      card.total_taps = newTaps;
-      db.rpc("increment_card_metric", { p_card_id: card.card_id, p_metric: "total_taps" }).then(({ error: tapErr }) => {
-        if (tapErr) showRuntimeError("Tap Counter Error: " + tapErr.message);
-      });
+      if (shouldCountMetric(card.card_id, "total_taps")) {
+        card.total_taps = (card.total_taps || 0) + 1;
+        db.rpc("increment_card_metric", { p_card_id: card.card_id, p_metric: "total_taps" }).then(({ error: tapErr }) => {
+          if (tapErr && canShowInternalDiagnostics()) showRuntimeError("Tap Counter Error: " + tapErr.message);
+        });
+      }
 
       const t = UI_TEXT[currentLang] || UI_TEXT.hinglish;
       const visitState = readCardVisitState(card.card_id);
@@ -1035,16 +1104,18 @@
         return renderFinalPositiveScreen(card, t, visitState.wonPrize || "");
       }
 
-      if (card.direct_google_mode === true && card.google_url && isReviewActive(card)) {
-        const nextClicks = (card.google_clicks || 0) + 1;
-        db.rpc("increment_card_metric", { p_card_id: card.card_id, p_metric: "google_clicks" }).then();
+      const safeGoogleUrl = sanitizeExternalUrl(card.google_url);
+      if (card.direct_google_mode === true && safeGoogleUrl && isReviewActive(card)) {
+        if (shouldCountMetric(card.card_id, "google_clicks")) {
+          db.rpc("increment_card_metric", { p_card_id: card.card_id, p_metric: "google_clicks" }).then();
+        }
         saveCardVisitState(card.card_id, { type: "positive", wonPrize: "" });
-        window.location.href = card.google_url;
+        window.location.href = safeGoogleUrl;
         return;
       }
 
       if (!isReviewActive(card)) {
-        if (card.google_url && card.google_url.trim()) {
+        if (safeGoogleUrl) {
           return renderNoProtectionWithGoogleLink(card, t);
         }
         return renderSimpleLinksMenuScreen(card, t, "");
@@ -1134,7 +1205,7 @@
             </span>
           </label>
 
-          <button type="submit" class="w-full accent-btn font-bold py-3 rounded-xl mt-2 uppercase tracking-wider shadow">
+          <button id="activateSubmitBtn" type="submit" class="w-full accent-btn font-bold py-3 rounded-xl mt-2 uppercase tracking-wider shadow">
             Activate Card
           </button>
         </form>
@@ -1145,57 +1216,66 @@
 
       document.getElementById("activateForm").onsubmit = async (e) => {
         e.preventDefault();
-        const pinVal = document.getElementById("owner_pin").value.trim();
-        if (!/^[0-9]{4}$/.test(pinVal) || ["0000", "1111", "1234"].includes(pinVal)) {
-          return alert("Kripya 4-digit ka unique PIN dalein (0000, 1111, 1234 na dalein)");
-        }
-        if (!document.getElementById("accept_tnc").checked) {
-          return alert("Pehle Terms & Conditions accept karein");
-        }
+        const submitBtn = document.getElementById("activateSubmitBtn");
+        await runGuardedAction(`activate_${card.card_id}`, submitBtn, async () => {
+          const pinVal = document.getElementById("owner_pin").value.trim();
+          if (!/^[0-9]{4}$/.test(pinVal) || ["0000", "1111", "1234"].includes(pinVal)) {
+            return alert("Kripya 4-digit ka unique PIN dalein (0000, 1111, 1234 na dalein)");
+          }
+          if (!document.getElementById("accept_tnc").checked) {
+            return alert("Pehle Terms & Conditions accept karein");
+          }
 
-        const now = new Date();
-        const expiryIso = computeExpiryFromYMD(
-          document.getElementById("plan_y").value,
-          document.getElementById("plan_m").value,
-          document.getElementById("plan_d").value
-        );
+          const rawGoogle = document.getElementById("google_url").value.trim();
+          const safeGoogle = rawGoogle ? sanitizeExternalUrl(rawGoogle) : "";
+          if (rawGoogle && !safeGoogle) {
+            return alert("Kripya valid Google Review link (https://...) dalein");
+          }
 
-        const payload = {
-          shop_name: document.getElementById("shop_name").value.trim(),
-          tagline: document.getElementById("tagline").value.trim() || UI_TEXT.hinglish.defaultTagline,
-          category: document.getElementById("category").value,
-          theme_preset: document.getElementById("theme_preset").value || "light_rose",
-          font_preset: "default",
-          logo_url: null,
-          custom_bg_url: null,
-          google_url: document.getElementById("google_url").value.trim() || null,
-          whatsapp: document.getElementById("whatsapp").value.trim(),
-          owner_pin: pinVal,
-          show_review_section: document.getElementById("show_review_section").checked,
-          show_wa_btn: document.getElementById("show_wa_btn").checked,
-          show_vcard_btn: document.getElementById("show_vcard_btn").checked,
-          show_open_badge: document.getElementById("show_open_badge").checked,
-          is_shop_open: true,
-          show_inquiry_btn: document.getElementById("show_inquiry_btn").checked,
-          show_upi_btn: document.getElementById("show_upi_btn").checked,
-          upi_id: document.getElementById("upi_id").value.trim() || null,
-          direct_google_mode: document.getElementById("direct_google_mode").checked,
-          show_offer: document.getElementById("show_offer").checked,
-          offer_text: document.getElementById("offer_text").value.trim() || null,
-          reward_mode: document.getElementById("reward_mode").value,
-          reward_items_json: getRewardJson(),
-          smart_links: getSmartLinksValue(),
-          activated_at: now.toISOString(),
-          expires_at: expiryIso
-        };
+          const now = new Date();
+          const expiryIso = computeExpiryFromYMD(
+            document.getElementById("plan_y").value,
+            document.getElementById("plan_m").value,
+            document.getElementById("plan_d").value
+          );
 
-        const { error } = await db.rpc("activate_smart_card", {
-          p_card_id: card.card_id,
-          p_payload: payload
+          const payload = {
+            shop_name: document.getElementById("shop_name").value.trim(),
+            tagline: document.getElementById("tagline").value.trim() || UI_TEXT.hinglish.defaultTagline,
+            category: document.getElementById("category").value,
+            theme_preset: document.getElementById("theme_preset").value || "light_rose",
+            font_preset: "default",
+            logo_url: null,
+            custom_bg_url: null,
+            google_url: safeGoogle || null,
+            whatsapp: document.getElementById("whatsapp").value.trim(),
+            owner_pin: pinVal,
+            show_review_section: document.getElementById("show_review_section").checked,
+            show_wa_btn: document.getElementById("show_wa_btn").checked,
+            show_vcard_btn: document.getElementById("show_vcard_btn").checked,
+            show_open_badge: document.getElementById("show_open_badge").checked,
+            is_shop_open: true,
+            show_inquiry_btn: document.getElementById("show_inquiry_btn").checked,
+            show_upi_btn: document.getElementById("show_upi_btn").checked,
+            upi_id: document.getElementById("upi_id").value.trim() || null,
+            direct_google_mode: document.getElementById("direct_google_mode").checked,
+            show_offer: document.getElementById("show_offer").checked,
+            offer_text: document.getElementById("offer_text").value.trim() || null,
+            reward_mode: document.getElementById("reward_mode").value,
+            reward_items_json: getRewardJson(),
+            smart_links: getSmartLinksValue(),
+            activated_at: now.toISOString(),
+            expires_at: expiryIso
+          };
+
+          const { error } = await db.rpc("activate_smart_card", {
+            p_card_id: card.card_id,
+            p_payload: payload
+          });
+
+          if (runDbError("Activate Card Error", error)) return;
+          location.reload();
         });
-
-        if (runDbError("Activate Card Error", error)) return;
-        location.reload();
       };
     }
 
@@ -1204,7 +1284,7 @@
       const activeRewardMode = getActiveRewardMode(card);
       const actionButtons = buildShopLinksList(card, t);
       const showOffer = isOfferActive(card);
-      const cleanGoogleUrl = card.google_url.trim();
+      const cleanGoogleUrl = sanitizeExternalUrl(card.google_url);
       let wonCouponText = "";
 
       app.innerHTML = `
@@ -1278,12 +1358,13 @@
 
       window.openGoogleReviewFromNoProt = async () => {
         try { await navigator.clipboard.writeText(sampleReview); } catch (e) {}
-        const nextClicks = (card.google_clicks || 0) + 1;
-        card.google_clicks = nextClicks;
-        db.rpc("increment_card_metric", { p_card_id: card.card_id, p_metric: "google_clicks" }).then();
+        if (shouldCountMetric(card.card_id, "google_clicks")) {
+          card.google_clicks = (card.google_clicks || 0) + 1;
+          db.rpc("increment_card_metric", { p_card_id: card.card_id, p_metric: "google_clicks" }).then();
+        }
         saveCardVisitState(card.card_id, { type: "positive", wonPrize: "" });
 
-        window.open(cleanGoogleUrl, "_blank");
+        if (cleanGoogleUrl) window.open(cleanGoogleUrl, "_blank", "noopener,noreferrer");
 
         if (activeRewardMode !== "none") {
           document.getElementById("noProtGoogleBox").classList.add("hidden");
@@ -1303,7 +1384,7 @@
         const note = document.getElementById("inqNote").value.trim();
         if (!n || !note) return alert("Naam aur kaam likhein");
         const phone = card.whatsapp.replace(/\D/g, "").slice(-10);
-        window.open(`https://wa.me/91${phone}?text=${encodeURIComponent(`Inquiry for ${card.shop_name}\nName: ${n}\nNote: ${note}`)}`, "_blank");
+        window.open(`https://wa.me/91${phone}?text=${encodeURIComponent(`Inquiry for ${card.shop_name}\nName: ${n}\nNote: ${note}`)}`, "_blank", "noopener,noreferrer");
       };
       window.downloadVCard = () => {
         const phone = card.whatsapp.replace(/\D/g, "").slice(-10);
@@ -1393,7 +1474,7 @@
         const note = document.getElementById("inqNote").value.trim();
         if (!n || !note) return alert("Naam aur kaam likhein");
         const phone = card.whatsapp.replace(/\D/g, "").slice(-10);
-        window.open(`https://wa.me/91${phone}?text=${encodeURIComponent(`Inquiry for ${card.shop_name}\nName: ${n}\nNote: ${note}`)}`, "_blank");
+        window.open(`https://wa.me/91${phone}?text=${encodeURIComponent(`Inquiry for ${card.shop_name}\nName: ${n}\nNote: ${note}`)}`, "_blank", "noopener,noreferrer");
       };
       window.downloadVCard = () => {
         const phone = card.whatsapp.replace(/\D/g, "").slice(-10);
@@ -1448,11 +1529,12 @@
       window.submitLockedComplaint = async () => {
         const msg = document.getElementById("feedbackText").value.trim();
         if (!msg) return alert("Message likhein");
-        const nextBlocked = (card.blocked_reviews || 0) + 1;
-        card.blocked_reviews = nextBlocked;
-        db.rpc("increment_card_metric", { p_card_id: card.card_id, p_metric: "blocked_reviews" }).then(({ error }) => {
-          if (error) showRuntimeError("Blocked Count Error: " + error.message);
-        });
+        if (shouldCountMetric(card.card_id, "blocked_reviews")) {
+          card.blocked_reviews = (card.blocked_reviews || 0) + 1;
+          db.rpc("increment_card_metric", { p_card_id: card.card_id, p_metric: "blocked_reviews" }).then(({ error }) => {
+            if (error && canShowInternalDiagnostics()) showRuntimeError("Blocked Count Error: " + error.message);
+          });
+        }
 
         saveCardVisitState(card.card_id, { type: "low", complaintSent: true });
         document.getElementById("complaintSection").classList.add("hidden");
@@ -1460,7 +1542,7 @@
 
         const phone = (card.whatsapp || "").replace(/\D/g, "").slice(-10);
         if (phone) {
-          window.open(`https://wa.me/91${phone}?text=${encodeURIComponent(`Feedback for ${card.shop_name}: ${msg}`)}`, "_blank");
+          window.open(`https://wa.me/91${phone}?text=${encodeURIComponent(`Feedback for ${card.shop_name}: ${msg}`)}`, "_blank", "noopener,noreferrer");
         }
       };
 
@@ -1470,7 +1552,7 @@
         const note = document.getElementById("inqNote").value.trim();
         if (!n || !note) return alert("Naam aur kaam likhein");
         const phone = card.whatsapp.replace(/\D/g, "").slice(-10);
-        window.open(`https://wa.me/91${phone}?text=${encodeURIComponent(`Inquiry for ${card.shop_name}\nName: ${n}\nNote: ${note}`)}`, "_blank");
+        window.open(`https://wa.me/91${phone}?text=${encodeURIComponent(`Inquiry for ${card.shop_name}\nName: ${n}\nNote: ${note}`)}`, "_blank", "noopener,noreferrer");
       };
       window.downloadVCard = () => {
         const phone = card.whatsapp.replace(/\D/g, "").slice(-10);
@@ -1529,7 +1611,7 @@
         const note = document.getElementById("inqNote").value.trim();
         if (!n || !note) return alert("Naam aur kaam likhein");
         const phone = card.whatsapp.replace(/\D/g, "").slice(-10);
-        window.open(`https://wa.me/91${phone}?text=${encodeURIComponent(`Inquiry for ${card.shop_name}\nName: ${n}\nNote: ${note}`)}`, "_blank");
+        window.open(`https://wa.me/91${phone}?text=${encodeURIComponent(`Inquiry for ${card.shop_name}\nName: ${n}\nNote: ${note}`)}`, "_blank", "noopener,noreferrer");
       };
       window.downloadVCard = () => {
         const phone = card.whatsapp.replace(/\D/g, "").slice(-10);
@@ -1549,6 +1631,7 @@
       const activeRewardMode = getActiveRewardMode(card);
       const showReview = isReviewActive(card);
       const showOffer = isOfferActive(card);
+      const safeGoogleUrl = sanitizeExternalUrl(card.google_url);
       const actionButtons = buildShopLinksList(card, t);
       let wonCouponText = "";
 
@@ -1637,7 +1720,7 @@
         const note = document.getElementById("inqNote").value.trim();
         if (!n || !note) return alert("Naam aur kaam likhein");
         const phone = card.whatsapp.replace(/\D/g, "").slice(-10);
-        window.open(`https://wa.me/91${phone}?text=${encodeURIComponent(`Inquiry for ${card.shop_name}\nName: ${n}\nNote: ${note}`)}`, "_blank");
+        window.open(`https://wa.me/91${phone}?text=${encodeURIComponent(`Inquiry for ${card.shop_name}\nName: ${n}\nNote: ${note}`)}`, "_blank", "noopener,noreferrer");
       };
 
       window.downloadVCard = () => {
@@ -1668,23 +1751,24 @@
         try { await navigator.clipboard.writeText(sampleReview); } catch (e) {}
         document.getElementById("copyToast").classList.remove("hidden");
 
-        const nextClicks = (card.google_clicks || 0) + 1;
-        card.google_clicks = nextClicks;
-        db.rpc("increment_card_metric", { p_card_id: card.card_id, p_metric: "google_clicks" }).then(({ error }) => {
-          if (error) showRuntimeError("Google Click Counter Error: " + error.message);
-        });
+        if (shouldCountMetric(card.card_id, "google_clicks")) {
+          card.google_clicks = (card.google_clicks || 0) + 1;
+          db.rpc("increment_card_metric", { p_card_id: card.card_id, p_metric: "google_clicks" }).then(({ error }) => {
+            if (error && canShowInternalDiagnostics()) showRuntimeError("Google Click Counter Error: " + error.message);
+          });
+        }
 
         if (activeRewardMode !== "none") {
-          initRewardGame(activeRewardMode, card.reward_items_json, card.google_url, (prizeLabel) => {
+          initRewardGame(activeRewardMode, card.reward_items_json, safeGoogleUrl, (prizeLabel) => {
             wonCouponText = prizeLabel;
             saveCardVisitState(card.card_id, { type: "positive", wonPrize: prizeLabel });
           }, { showContinueBtn: true });
-          if (card.google_url) {
-            setTimeout(() => { window.open(card.google_url, "_blank"); }, 800);
+          if (safeGoogleUrl) {
+            setTimeout(() => { window.open(safeGoogleUrl, "_blank", "noopener,noreferrer"); }, 800);
           }
         } else {
-          if (card.google_url) {
-            setTimeout(() => { window.open(card.google_url, "_blank"); }, 900);
+          if (safeGoogleUrl) {
+            setTimeout(() => { window.open(safeGoogleUrl, "_blank", "noopener,noreferrer"); }, 900);
           }
           setTimeout(() => {
             renderFinalPositiveScreen(card, t, "");
@@ -1809,7 +1893,7 @@
           <div class="text-4xl mb-2 brand-heading">⏳</div>
           <h2 class="text-xl font-bold brand-heading">Plan Expired</h2>
           <p class="text-sm muted-text mt-2"><b>${card.shop_name}</b> (${card.card_id}) ki validity khatam ho chuki hai.</p>
-          <a href="https://wa.me/91${YOUR_UPI_PHONE}?text=Renew%20Card%20${card.card_id}" target="_blank" class="block w-full accent-btn font-bold py-3 rounded-xl mt-4 text-sm text-center">
+          <a href="https://wa.me/91${YOUR_UPI_PHONE}?text=Renew%20Card%20${card.card_id}" target="_blank" rel="noopener noreferrer" class="block w-full accent-btn font-bold py-3 rounded-xl mt-4 text-sm text-center">
             Renew Service Now
           </a>
           ${renderLegalFooterNote()}
@@ -1825,17 +1909,20 @@
         <h2 class="text-xl font-bold text-center mb-3 brand-heading">Master Admin Panel</h2>
         ${errBanner}
         <input id="adminPass" type="password" placeholder="Enter Admin Password" class="w-full p-3 rounded-xl smart-box text-sm" />
-        <button onclick="checkAdmin()" class="w-full accent-btn font-bold py-2.5 rounded-xl mt-3 text-sm">Login</button>
+        <button id="adminLoginBtn" onclick="checkAdmin()" class="w-full accent-btn font-bold py-2.5 rounded-xl mt-3 text-sm">Login</button>
       `;
       window.checkAdmin = async () => {
-        const enteredPass = document.getElementById("adminPass").value;
-        if (!enteredPass) return alert("Password dalein!");
-        const { data, error } = await db.rpc("admin_fetch_dashboard", { p_admin_pass: enteredPass });
-        if (error || !data) {
-          return alert(error?.message || "Galat password!");
-        }
-        sessionAdminPass = enteredPass;
-        renderAdminPanel(data);
+        const loginBtn = document.getElementById("adminLoginBtn");
+        await runGuardedAction("admin_login", loginBtn, async () => {
+          const enteredPass = document.getElementById("adminPass").value;
+          if (!enteredPass) return alert("Password dalein!");
+          const { data, error } = await db.rpc("admin_fetch_dashboard", { p_admin_pass: enteredPass });
+          if (error || !data) {
+            return alert(error?.message || "Galat password!");
+          }
+          sessionAdminPass = enteredPass;
+          renderAdminPanel(data);
+        });
       };
     }
 
@@ -2353,67 +2440,72 @@
       refreshPreviewSelectorAndCanvas();
 
       document.getElementById("btnGenerateZip").onclick = async () => {
-        const statusEl = document.getElementById("m_status_msg");
-        const { prefix, sNum, eNum, ids } = getRangeSpec();
-        if (ids.length === 0 || ids.length > 500) {
-          return alert("Range 1 se 500 cards ke beech rakhein (Start <= End)");
-        }
-
-        const createDb = document.getElementById("m_create_db").checked;
-        if (createDb) {
-          statusEl.textContent = "Database mein cards & unique PINs create ho rahe hain...";
-          const { error } = await db.rpc("admin_bulk_create_cards", {
-            p_admin_pass: sessionAdminPass,
-            p_prefix: prefix,
-            p_start_num: sNum,
-            p_end_num: eNum
-          });
-          if (runDbError("Bulk DB Create Error", error)) {
-            statusEl.textContent = "";
-            return;
+        const genBtn = document.getElementById("btnGenerateZip");
+        await runGuardedAction("generate_zip_batch", genBtn, async () => {
+          const statusEl = document.getElementById("m_status_msg");
+          const { prefix, sNum, eNum, ids } = getRangeSpec();
+          if (ids.length === 0 || ids.length > 500) {
+            return alert("Range 1 se 500 cards ke beech rakhein (Start <= End)");
           }
-        }
 
-        const cfg = getConfigFromUI();
-        const hasAnyOverrideImg = ids.some(id => Boolean(getCardOverride(id).imgDataUrl));
-        if (cfg.mode === "master" && !masterImgDataUrl && !hasAnyOverrideImg) {
-          return alert("Single Master Design ke liye background image upload karein");
-        }
-        if (cfg.mode === "custom" && customDesignList.length === 0 && !masterImgDataUrl && !hasAnyOverrideImg) {
-          return alert("Multiple Custom Designs ke liye ZIP ya images upload karein");
-        }
+          const createDb = document.getElementById("m_create_db").checked;
+          if (createDb) {
+            statusEl.textContent = "Database mein cards & unique PINs create ho rahe hain...";
+            const { error } = await db.rpc("admin_bulk_create_cards", {
+              p_admin_pass: sessionAdminPass,
+              p_prefix: prefix,
+              p_start_num: sNum,
+              p_end_num: eNum
+            });
+            if (runDbError("Bulk DB Create Error", error)) {
+              statusEl.textContent = "";
+              return;
+            }
+          }
 
-        const zip = new JSZip();
-        const workCanvas = document.createElement("canvas");
-        let csvRows = ["card_id,card_url,qr_status,status_initial"];
-        const batchFailed = new Set();
+          const cfg = getConfigFromUI();
+          const hasAnyOverrideImg = ids.some(id => Boolean(getCardOverride(id).imgDataUrl));
+          if (cfg.mode === "master" && !masterImgDataUrl && !hasAnyOverrideImg) {
+            statusEl.textContent = "";
+            return alert("Single Master Design ke liye background image upload karein");
+          }
+          if (cfg.mode === "custom" && customDesignList.length === 0 && !masterImgDataUrl && !hasAnyOverrideImg) {
+            statusEl.textContent = "";
+            return alert("Multiple Custom Designs ke liye ZIP ya images upload karein");
+          }
 
-        for (let i = 0; i < ids.length; i++) {
-          const cId = ids[i];
-          const cardUrl = `${cleanBase}/?id=${cId}`;
-          statusEl.textContent = `Merging ${i + 1}/${ids.length}: ${cId}...`;
-          const rStatus = await renderSingleCardToCanvas(workCanvas, cId, i, cfg, batchFailed);
-          const dataUrl = workCanvas.toDataURL("image/png");
-          const base64Data = dataUrl.split(",")[1];
-          zip.file(`cards/${cId}.png`, base64Data, { base64: true });
-          const qrFlag = rStatus.qrOff ? "qr_off" : (rStatus.qrApplied ? "ok" : "qr_not_loaded");
-          csvRows.push(`${cId},${cardUrl},${qrFlag},inactive`);
-        }
+          const zip = new JSZip();
+          const workCanvas = document.createElement("canvas");
+          let csvRows = ["card_id,card_url,qr_status,status_initial"];
+          const batchFailed = new Set();
 
-        failedQrCardIds = batchFailed;
-        syncFixCardControls(ids, failedQrCardIds);
+          for (let i = 0; i < ids.length; i++) {
+            const cId = ids[i];
+            const cardUrl = `${cleanBase}/?id=${cId}`;
+            statusEl.textContent = `Merging ${i + 1}/${ids.length}: ${cId}...`;
+            const rStatus = await renderSingleCardToCanvas(workCanvas, cId, i, cfg, batchFailed);
+            const dataUrl = workCanvas.toDataURL("image/png");
+            const base64Data = dataUrl.split(",")[1];
+            zip.file(`cards/${cId}.png`, base64Data, { base64: true });
+            const qrFlag = rStatus.qrOff ? "qr_off" : (rStatus.qrApplied ? "ok" : "qr_not_loaded");
+            csvRows.push(`${cId},${cardUrl},${qrFlag},inactive`);
+          }
 
-        zip.file("cards_manifest.csv", csvRows.join("\n"));
-        statusEl.textContent = "ZIP file ban rahi hai...";
-        const blob = await zip.generateAsync({ type: "blob" });
-        const a = document.createElement("a");
-        a.href = URL.createObjectURL(blob);
-        a.download = `SmartTap_${ids[0]}_to_${ids[ids.length - 1]}.zip`;
-        a.click();
+          failedQrCardIds = batchFailed;
+          syncFixCardControls(ids, failedQrCardIds);
 
-        statusEl.textContent = batchFailed.size > 0
-          ? `ZIP download ho gayi! Dhyan dein, in cards ka QR load nahi hua: ${Array.from(batchFailed).join(", ")}`
-          : `Done! ${ids.length} merged cards + CSV ZIP download ho gayi.`;
+          zip.file("cards_manifest.csv", csvRows.join("\n"));
+          statusEl.textContent = "ZIP file ban rahi hai...";
+          const blob = await zip.generateAsync({ type: "blob" });
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = `SmartTap_${ids[0]}_to_${ids[ids.length - 1]}.zip`;
+          a.click();
+
+          statusEl.textContent = batchFailed.size > 0
+            ? `ZIP download ho gayi! Dhyan dein, in cards ka QR load nahi hua: ${Array.from(batchFailed).join(", ")}`
+            : `Done! ${ids.length} merged cards + CSV ZIP download ho gayi.`;
+        });
       };
     }
 
@@ -2553,100 +2645,114 @@
         `;
 
         window.saveBroadcast = async () => {
-          const msg = document.getElementById("b_text").value.trim();
-          const act = document.getElementById("b_active").checked;
-          const { error } = await db.rpc("admin_set_banner", {
-            p_admin_pass: sessionAdminPass,
-            p_global_banner: msg || null,
-            p_banner_active: act && Boolean(msg)
+          await runGuardedAction("save_broadcast", null, async () => {
+            const msg = document.getElementById("b_text").value.trim();
+            const act = document.getElementById("b_active").checked;
+            const { error } = await db.rpc("admin_set_banner", {
+              p_admin_pass: sessionAdminPass,
+              p_global_banner: msg || null,
+              p_banner_active: act && Boolean(msg)
+            });
+            if (runDbError("Broadcast Save Error", error)) return;
+            renderAdminPanel();
           });
-          if (runDbError("Broadcast Save Error", error)) return;
-          renderAdminPanel();
         };
 
         window.clearBroadcast = async () => {
-          const { error } = await db.rpc("admin_set_banner", {
-            p_admin_pass: sessionAdminPass,
-            p_global_banner: null,
-            p_banner_active: false
+          await runGuardedAction("clear_broadcast", null, async () => {
+            const { error } = await db.rpc("admin_set_banner", {
+              p_admin_pass: sessionAdminPass,
+              p_global_banner: null,
+              p_banner_active: false
+            });
+            if (runDbError("Broadcast Clear Error", error)) return;
+            renderAdminPanel();
           });
-          if (runDbError("Broadcast Clear Error", error)) return;
-          renderAdminPanel();
         };
       };
 
       window.quickToggleOffer = async (id, currentlyOn) => {
-        const c = window.allCardsCache.find(item => item.card_id === id);
-        if (!c) return;
-        if (!currentlyOn) {
-          let txt = c.offer_text;
-          if (!txt) {
-            txt = prompt("Offer text likhein:");
-            if (!txt || !txt.trim()) return;
+        await runGuardedAction(`q_offer_${id}`, null, async () => {
+          const c = window.allCardsCache.find(item => item.card_id === id);
+          if (!c) return;
+          if (!currentlyOn) {
+            let txt = c.offer_text;
+            if (!txt) {
+              txt = prompt("Offer text likhein:");
+              if (!txt || !txt.trim()) return;
+            }
+            const { error } = await db.rpc("admin_update_card", {
+              p_admin_pass: sessionAdminPass,
+              p_card_id: id,
+              p_updates: { show_offer: true, offer_text: txt.trim() }
+            });
+            if (runDbError("Quick Offer Error", error)) return;
+          } else {
+            const { error } = await db.rpc("admin_update_card", {
+              p_admin_pass: sessionAdminPass,
+              p_card_id: id,
+              p_updates: { show_offer: false }
+            });
+            if (runDbError("Quick Offer OFF Error", error)) return;
           }
-          const { error } = await db.rpc("admin_update_card", {
-            p_admin_pass: sessionAdminPass,
-            p_card_id: id,
-            p_updates: { show_offer: true, offer_text: txt.trim() }
-          });
-          if (runDbError("Quick Offer Error", error)) return;
-        } else {
-          const { error } = await db.rpc("admin_update_card", {
-            p_admin_pass: sessionAdminPass,
-            p_card_id: id,
-            p_updates: { show_offer: false }
-          });
-          if (runDbError("Quick Offer OFF Error", error)) return;
-        }
-        renderAdminPanel();
+          renderAdminPanel();
+        });
       };
 
       window.quickToggleReward = async (id, currentMode) => {
-        const nextMode = (!currentMode || currentMode === "none") ? "wheel" : "none";
-        const { error } = await db.rpc("admin_update_card", {
-          p_admin_pass: sessionAdminPass,
-          p_card_id: id,
-          p_updates: { reward_mode: nextMode }
+        await runGuardedAction(`q_reward_${id}`, null, async () => {
+          const nextMode = (!currentMode || currentMode === "none") ? "wheel" : "none";
+          const { error } = await db.rpc("admin_update_card", {
+            p_admin_pass: sessionAdminPass,
+            p_card_id: id,
+            p_updates: { reward_mode: nextMode }
+          });
+          if (runDbError("Quick Reward Error", error)) return;
+          renderAdminPanel();
         });
-        if (runDbError("Quick Reward Error", error)) return;
-        renderAdminPanel();
       };
 
       window.createNewCard = async () => {
-        const nextNum = String(window.allCardsCache.length + 1).padStart(3, "0");
-        const newId = prompt("Naya Card ID dalein:", `CARD${nextNum}`);
-        if (!newId) return;
-        const { error } = await db.rpc("admin_create_card", {
-          p_admin_pass: sessionAdminPass,
-          p_card_id: newId.toUpperCase().trim()
+        await runGuardedAction("create_single_card", null, async () => {
+          const nextNum = String(window.allCardsCache.length + 1).padStart(3, "0");
+          const newId = prompt("Naya Card ID dalein:", `CARD${nextNum}`);
+          if (!newId) return;
+          const { error } = await db.rpc("admin_create_card", {
+            p_admin_pass: sessionAdminPass,
+            p_card_id: newId.toUpperCase().trim()
+          });
+          if (runDbError("Create Card Error", error)) return;
+          renderAdminPanel();
         });
-        if (runDbError("Create Card Error", error)) return;
-        renderAdminPanel();
       };
 
       window.toggleCardStatus = async (id, currentStatus) => {
-        const newStatus = currentStatus === "active" ? "inactive" : "active";
-        if (!confirm(`${id} ko ${newStatus.toUpperCase()} karein?`)) return;
-        const { error } = await db.rpc("admin_update_card", {
-          p_admin_pass: sessionAdminPass,
-          p_card_id: id,
-          p_updates: { status: newStatus }
+        await runGuardedAction(`toggle_status_${id}`, null, async () => {
+          const newStatus = currentStatus === "active" ? "inactive" : "active";
+          if (!confirm(`${id} ko ${newStatus.toUpperCase()} karein?`)) return;
+          const { error } = await db.rpc("admin_update_card", {
+            p_admin_pass: sessionAdminPass,
+            p_card_id: id,
+            p_updates: { status: newStatus }
+          });
+          if (runDbError("Toggle Status Error", error)) return;
+          renderAdminPanel();
         });
-        if (runDbError("Toggle Status Error", error)) return;
-        renderAdminPanel();
       };
 
       window.deleteCard = async (id, shopName) => {
-        const label = shopName ? `${id} (${shopName})` : id;
-        if (!confirm(`Permanently DELETE ${label}? Yeh record database se hamesha ke liye mit jayega.`)) return;
+        await runGuardedAction(`delete_card_${id}`, null, async () => {
+          const label = shopName ? `${id} (${shopName})` : id;
+          if (!confirm(`Permanently DELETE ${label}? Yeh record database se hamesha ke liye mit jayega.`)) return;
 
-        const { error } = await db.rpc("admin_delete_card", {
-          p_admin_pass: sessionAdminPass,
-          p_card_id: id
+          const { error } = await db.rpc("admin_delete_card", {
+            p_admin_pass: sessionAdminPass,
+            p_card_id: id
+          });
+          if (runDbError("Delete Card Error", error)) return;
+          alert(`${id} delete ho gaya!`);
+          renderAdminPanel();
         });
-        if (runDbError("Delete Card Error", error)) return;
-        alert(`${id} delete ho gaya!`);
-        renderAdminPanel();
       };
 
       window.openCardScreen = (id, tab = "plan") => {
@@ -2692,34 +2798,42 @@
 
           document.getElementById("screenPlanForm").onsubmit = async (e) => {
             e.preventDefault();
-            const newExp = computeExpiryFromYMD(
-              document.getElementById("p_y").value,
-              document.getElementById("p_m").value,
-              document.getElementById("p_d").value
-            );
-            const pinVal = document.getElementById("p_pin").value.trim();
-            if (pinVal && (!/^[0-9]{4}$/.test(pinVal) || ["0000", "1111", "1234"].includes(pinVal))) {
-              return alert("Unique 4-digit PIN dalein (0000, 1111, 1234 avoid karein)");
-            }
+            await runGuardedAction(`save_s1_${id}`, null, async () => {
+              const newExp = computeExpiryFromYMD(
+                document.getElementById("p_y").value,
+                document.getElementById("p_m").value,
+                document.getElementById("p_d").value
+              );
+              const pinVal = document.getElementById("p_pin").value.trim();
+              if (pinVal && (!/^[0-9]{4}$/.test(pinVal) || ["0000", "1111", "1234"].includes(pinVal))) {
+                return alert("Unique 4-digit PIN dalein (0000, 1111, 1234 avoid karein)");
+              }
 
-            const payload = {
-              status: "active",
-              shop_name: document.getElementById("p_shop").value.trim() || c.shop_name,
-              tagline: document.getElementById("p_tag").value.trim() || UI_TEXT.hinglish.defaultTagline,
-              google_url: document.getElementById("p_google").value.trim() || null,
-              whatsapp: document.getElementById("p_wa").value.trim() || c.whatsapp
-            };
-            if (pinVal) payload.owner_pin = pinVal;
-            if (newExp) payload.expires_at = newExp;
+              const rawGoogle = document.getElementById("p_google").value.trim();
+              const safeGoogle = rawGoogle ? sanitizeExternalUrl(rawGoogle) : "";
+              if (rawGoogle && !safeGoogle) {
+                return alert("Valid Google Review link dalein");
+              }
 
-            const { error } = await db.rpc("admin_update_card", {
-              p_admin_pass: sessionAdminPass,
-              p_card_id: id,
-              p_updates: payload
+              const payload = {
+                status: "active",
+                shop_name: document.getElementById("p_shop").value.trim() || c.shop_name,
+                tagline: document.getElementById("p_tag").value.trim() || UI_TEXT.hinglish.defaultTagline,
+                google_url: safeGoogle || null,
+                whatsapp: document.getElementById("p_wa").value.trim() || c.whatsapp
+              };
+              if (pinVal) payload.owner_pin = pinVal;
+              if (newExp) payload.expires_at = newExp;
+
+              const { error } = await db.rpc("admin_update_card", {
+                p_admin_pass: sessionAdminPass,
+                p_card_id: id,
+                p_updates: payload
+              });
+              if (runDbError("Save Screen 1 Error", error)) return;
+              alert("Saved!");
+              renderAdminPanel();
             });
-            if (runDbError("Save Screen 1 Error", error)) return;
-            alert("Saved!");
-            renderAdminPanel();
           };
         } else if (tab === "design") {
           app.innerHTML = `
@@ -2819,57 +2933,59 @@
 
           document.getElementById("screenDesignForm").onsubmit = async (e) => {
             e.preventDefault();
-            const revExp = computeExpiryFromYMD(
-              document.getElementById("d_ry").value,
-              document.getElementById("d_rm").value,
-              document.getElementById("d_rd").value
-            );
-            const offerExp = computeExpiryFromYMD(
-              document.getElementById("d_oy").value,
-              document.getElementById("d_om").value,
-              document.getElementById("d_od").value
-            );
-            const gameExp = computeExpiryFromYMD(
-              document.getElementById("d_gy").value,
-              document.getElementById("d_gm").value,
-              document.getElementById("d_gd").value
-            );
+            await runGuardedAction(`save_s2_${id}`, null, async () => {
+              const revExp = computeExpiryFromYMD(
+                document.getElementById("d_ry").value,
+                document.getElementById("d_rm").value,
+                document.getElementById("d_rd").value
+              );
+              const offerExp = computeExpiryFromYMD(
+                document.getElementById("d_oy").value,
+                document.getElementById("d_om").value,
+                document.getElementById("d_od").value
+              );
+              const gameExp = computeExpiryFromYMD(
+                document.getElementById("d_gy").value,
+                document.getElementById("d_gm").value,
+                document.getElementById("d_gd").value
+              );
 
-            const payload = {
-              theme_preset: document.getElementById("d_theme").value,
-              font_preset: document.getElementById("d_font_preset").value,
-              custom_font_name: document.getElementById("d_font_name").value.trim() || null,
-              custom_font_url: document.getElementById("d_font_url").value.trim() || null,
-              logo_url: document.getElementById("d_logo").value.trim() || null,
-              custom_bg_url: document.getElementById("d_bg").value.trim() || null,
-              custom_review_text: document.getElementById("d_rev").value.trim() || null,
-              show_review_section: document.getElementById("d_show_rev").checked,
-              direct_google_mode: document.getElementById("d_direct").checked,
-              show_wa_btn: document.getElementById("d_wa").checked,
-              show_upi_btn: document.getElementById("d_upi_on").checked,
-              upi_id: document.getElementById("d_upi").value.trim() || null,
-              show_open_badge: document.getElementById("d_open_b").checked,
-              show_vcard_btn: document.getElementById("d_vcard").checked,
-              show_inquiry_btn: document.getElementById("d_inq").checked,
-              show_offer: document.getElementById("d_offer_on").checked,
-              offer_badge: document.getElementById("d_offer_badge").value.trim() || "Special Sale / Offer",
-              offer_text: document.getElementById("d_offer_txt").value.trim() || null,
-              reward_mode: document.getElementById("d_rmode").value,
-              reward_items_json: getEditedRewards(),
-              smart_links: getEditedLinks()
-            };
-            if (revExp) payload.review_expires_at = revExp;
-            if (offerExp) payload.offer_expires_at = offerExp;
-            if (gameExp) payload.reward_expires_at = gameExp;
+              const payload = {
+                theme_preset: document.getElementById("d_theme").value,
+                font_preset: document.getElementById("d_font_preset").value,
+                custom_font_name: document.getElementById("d_font_name").value.trim() || null,
+                custom_font_url: document.getElementById("d_font_url").value.trim() || null,
+                logo_url: document.getElementById("d_logo").value.trim() || null,
+                custom_bg_url: document.getElementById("d_bg").value.trim() || null,
+                custom_review_text: document.getElementById("d_rev").value.trim() || null,
+                show_review_section: document.getElementById("d_show_rev").checked,
+                direct_google_mode: document.getElementById("d_direct").checked,
+                show_wa_btn: document.getElementById("d_wa").checked,
+                show_upi_btn: document.getElementById("d_upi_on").checked,
+                upi_id: document.getElementById("d_upi").value.trim() || null,
+                show_open_badge: document.getElementById("d_open_b").checked,
+                show_vcard_btn: document.getElementById("d_vcard").checked,
+                show_inquiry_btn: document.getElementById("d_inq").checked,
+                show_offer: document.getElementById("d_offer_on").checked,
+                offer_badge: document.getElementById("d_offer_badge").value.trim() || "Special Sale / Offer",
+                offer_text: document.getElementById("d_offer_txt").value.trim() || null,
+                reward_mode: document.getElementById("d_rmode").value,
+                reward_items_json: getEditedRewards(),
+                smart_links: getEditedLinks()
+              };
+              if (revExp) payload.review_expires_at = revExp;
+              if (offerExp) payload.offer_expires_at = offerExp;
+              if (gameExp) payload.reward_expires_at = gameExp;
 
-            const { error } = await db.rpc("admin_update_card", {
-              p_admin_pass: sessionAdminPass,
-              p_card_id: id,
-              p_updates: payload
+              const { error } = await db.rpc("admin_update_card", {
+                p_admin_pass: sessionAdminPass,
+                p_card_id: id,
+                p_updates: payload
+              });
+              if (runDbError("Save Screen 2 Error", error)) return;
+              alert("Saved!");
+              renderAdminPanel();
             });
-            if (runDbError("Save Screen 2 Error", error)) return;
-            alert("Saved!");
-            renderAdminPanel();
           };
         } else {
           app.innerHTML = `
@@ -2892,18 +3008,20 @@
 
           document.getElementById("screenOwnerForm").onsubmit = async (e) => {
             e.preventDefault();
-            const { error } = await db.rpc("admin_update_card", {
-              p_admin_pass: sessionAdminPass,
-              p_card_id: id,
-              p_updates: {
-                owner_can_toggle_open: document.getElementById("o_open").checked,
-                owner_can_toggle_offer: document.getElementById("o_offer").checked,
-                owner_can_toggle_reward: document.getElementById("o_rew").checked
-              }
+            await runGuardedAction(`save_s3_${id}`, null, async () => {
+              const { error } = await db.rpc("admin_update_card", {
+                p_admin_pass: sessionAdminPass,
+                p_card_id: id,
+                p_updates: {
+                  owner_can_toggle_open: document.getElementById("o_open").checked,
+                  owner_can_toggle_offer: document.getElementById("o_offer").checked,
+                  owner_can_toggle_reward: document.getElementById("o_rew").checked
+                }
+              });
+              if (runDbError("Save Screen 3 Error", error)) return;
+              alert("Owner permissions saved!");
+              renderAdminPanel();
             });
-            if (runDbError("Save Screen 3 Error", error)) return;
-            alert("Owner permissions saved!");
-            renderAdminPanel();
           };
         }
       };
