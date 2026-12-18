@@ -162,7 +162,7 @@
     }
   </style>
 </head>
-<body class="theme-light_rose min-h-screen flex flex-col items-center justify-center p-3.5 pt-9">
+<body class="theme-light_rose min-h-screen flex flex-col items-center justify-center p-3.5 pt-12">
 
   <div id="globalTopStrip" class="hidden top-broadcast-strip"></div>
   <div id="runtimeErrorBanner" class="hidden w-full max-w-md mb-2 p-2.5 rounded-xl bg-red-50 border border-red-300 text-red-800 text-[11px] break-words"></div>
@@ -257,9 +257,40 @@
     let currentLang = "hinglish";
     let db = null;
     let sessionAdminPass = "";
+    let globalBannerSettings = {
+      global_banner: "",
+      banner_active: false,
+      ad_type: "text",
+      ad_url: "",
+      ad_image_url: "",
+      ad_cta: "Open",
+      ad_show_label: false
+    };
     const busyActionKeys = new Set();
 
+    function dismissMobileKeyboard() {
+      try {
+        if (document.activeElement && typeof document.activeElement.blur === "function") {
+          document.activeElement.blur();
+        }
+        const sel = window.getSelection ? window.getSelection() : null;
+        if (sel && sel.removeAllRanges) sel.removeAllRanges();
+        const dummy = document.createElement("input");
+        dummy.type = "text";
+        dummy.readOnly = true;
+        dummy.style.position = "fixed";
+        dummy.style.opacity = "0";
+        dummy.style.pointerEvents = "none";
+        document.body.appendChild(dummy);
+        dummy.focus();
+        dummy.blur();
+        dummy.remove();
+        window.scrollTo(0, 0);
+      } catch (e) {}
+    }
+
     window.openLegalModal = () => {
+      dismissMobileKeyboard();
       const m = document.getElementById("legalModal");
       if (m) m.classList.remove("hidden");
     };
@@ -346,6 +377,88 @@
       if (/^https?:\/\//i.test(val)) return val;
       if (!/\s/.test(val) && val.includes(".")) return "https://" + val;
       return "";
+    }
+
+    function sanitizeImageSrc(raw) {
+      const val = String(raw || "").trim();
+      if (!val) return "";
+      if (/^data:image\/(png|jpe?g|webp|gif);base64,/i.test(val)) return val;
+      return sanitizeExternalUrl(val);
+    }
+
+    function escapeHtmlAttr(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/"/g, "&quot;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    function buildTopAdHtml(cfg) {
+      const text = (cfg && cfg.global_banner || "").trim();
+      const adType = (cfg && cfg.ad_type) || "text";
+      const safeUrl = sanitizeExternalUrl(cfg && cfg.ad_url);
+      const safeImg = sanitizeImageSrc(cfg && cfg.ad_image_url);
+      const ctaText = (cfg && cfg.ad_cta || "Open").trim() || "Open";
+      const showAdLabel = Boolean(cfg && cfg.ad_show_label);
+
+      const adBadge = showAdLabel
+        ? `<span class="inline-block bg-black/75 text-white text-[9px] font-extrabold px-1.5 py-0.5 rounded uppercase tracking-wider shrink-0">ADVERTISEMENT</span>`
+        : "";
+
+      let contentHtml = "";
+      if (adType === "banner") {
+        contentHtml = `
+          <div class="max-w-md mx-auto flex items-center justify-between gap-2 text-left">
+            <div class="flex items-center gap-2 min-w-0">
+              ${adBadge}
+              ${safeImg ? `<img src="${escapeHtmlAttr(safeImg)}" alt="Ad" class="w-6 h-6 rounded object-cover shrink-0 border border-black/20" />` : ""}
+              <span class="truncate text-[11px] font-bold">${escapeHtmlAttr(text || "Sponsored Offer")}</span>
+            </div>
+            ${safeUrl ? `<span class="bg-zinc-900 text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full shrink-0">${escapeHtmlAttr(ctaText)}</span>` : ""}
+          </div>
+        `;
+      } else if (adType === "poster") {
+        contentHtml = `
+          <div class="max-w-md mx-auto flex items-center justify-between gap-2 text-left">
+            <div class="flex items-center gap-2 min-w-0">
+              ${safeImg ? `<img src="${escapeHtmlAttr(safeImg)}" alt="Poster Ad" class="h-12 w-20 rounded object-cover shrink-0 border border-black/20" />` : ""}
+              <div class="min-w-0">
+                ${adBadge ? `<div class="mb-0.5">${adBadge}</div>` : ""}
+                <p class="truncate text-[11px] font-bold">${escapeHtmlAttr(text || "Featured Promotion")}</p>
+              </div>
+            </div>
+            ${safeUrl ? `<span class="bg-zinc-900 text-white text-[10px] font-bold px-2 py-1 rounded shrink-0">${escapeHtmlAttr(ctaText)}</span>` : ""}
+          </div>
+        `;
+      } else {
+        contentHtml = `
+          <div class="max-w-md mx-auto flex items-center justify-center gap-1.5 flex-wrap">
+            ${adBadge}
+            <span>${escapeHtmlAttr(text)}</span>
+          </div>
+        `;
+      }
+
+      if (safeUrl) {
+        return `<a href="${escapeHtmlAttr(safeUrl)}" target="_blank" rel="noopener noreferrer" class="block w-full hover:opacity-95">${contentHtml}</a>`;
+      }
+      return contentHtml;
+    }
+
+    function renderGlobalStrip(settings, allowOnCurrentScreen = false) {
+      const strip = document.getElementById("globalTopStrip");
+      if (!strip) return;
+      const cfg = settings || {};
+      const hasText = Boolean(cfg.global_banner && cfg.global_banner.trim());
+      const hasImg = Boolean(sanitizeImageSrc(cfg.ad_image_url));
+      if (allowOnCurrentScreen && cfg.banner_active && (hasText || hasImg)) {
+        strip.innerHTML = buildTopAdHtml(cfg);
+        strip.classList.remove("hidden");
+      } else {
+        strip.innerHTML = "";
+        strip.classList.add("hidden");
+      }
     }
 
     function shouldCountMetric(cId, metricName) {
@@ -565,8 +678,15 @@
         if (!parsed || !parsed.timestamp) return null;
         const ageMs = Date.now() - Number(parsed.timestamp);
         const isLocked24h = ageMs >= 0 && ageMs < ONE_DAY_MS;
+        const completedPositive = Boolean(parsed.completedPositive);
+        const prizeAgeMs = parsed.prizeTimestamp ? (Date.now() - Number(parsed.prizeTimestamp)) : ONE_DAY_MS;
+        const lockedPrize = (parsed.wonPrize && prizeAgeMs >= 0 && prizeAgeMs < ONE_DAY_MS)
+          ? String(parsed.wonPrize)
+          : "";
         return {
           ...parsed,
+          wonPrize: lockedPrize,
+          completedPositive,
           isWithin24h: isLocked24h,
           isLocked24h: isLocked24h
         };
@@ -579,13 +699,25 @@
       const key = `royal_visit_state_${cId}`;
       const existing = readCardVisitState(cId);
       try {
+        const now = Date.now();
+        const isPositive = data.type === "positive" || Boolean(existing && existing.completedPositive);
         const baseTimestamp = (existing && existing.isWithin24h && existing.timestamp)
           ? Number(existing.timestamp)
-          : Date.now();
+          : now;
+
+        const nextPrize = Object.prototype.hasOwnProperty.call(data, "wonPrize")
+          ? (data.wonPrize || "")
+          : (existing ? existing.wonPrize : "");
+        const nextPrizeTs = nextPrize
+          ? (data.prizeTimestamp || (existing && existing.wonPrize === nextPrize && existing.prizeTimestamp) || now)
+          : null;
 
         localStorage.setItem(key, JSON.stringify({
-          ...(existing && existing.isWithin24h ? existing : {}),
+          ...(existing || {}),
           ...data,
+          completedPositive: isPositive,
+          wonPrize: nextPrize,
+          prizeTimestamp: nextPrizeTs,
           timestamp: baseTimestamp,
           lockedUntil: baseTimestamp + ONE_DAY_MS
         }));
@@ -628,16 +760,6 @@
       } else {
         document.documentElement.style.setProperty("--body-font", `'Poppins', sans-serif`);
         document.documentElement.style.setProperty("--heading-font", `'Poppins', sans-serif`);
-      }
-    }
-
-    function renderGlobalStrip(settings) {
-      const strip = document.getElementById("globalTopStrip");
-      if (settings && settings.banner_active && settings.global_banner && settings.global_banner.trim()) {
-        strip.textContent = settings.global_banner.trim();
-        strip.classList.remove("hidden");
-      } else {
-        strip.classList.add("hidden");
       }
     }
 
@@ -738,11 +860,11 @@
         row.innerHTML = `
           <div class="flex items-center gap-1.5">
             <span class="link-preview-icon text-base w-6 text-center shrink-0">🔗</span>
-            <input type="text" class="link-name-input flex-1 min-w-0 p-2 rounded-lg smart-box text-xs" placeholder="Button ka naam (jaise: Instagram)" value="${nameVal.replace(/"/g, '&quot;')}" />
+            <input type="text" class="link-name-input flex-1 min-w-0 p-2 rounded-lg smart-box text-xs" placeholder="Button ka naam (jaise: Instagram)" value="${escapeHtmlAttr(nameVal)}" />
             <button type="button" class="remove-row-btn px-1.5 font-bold text-sm shrink-0">✕</button>
           </div>
           <div class="flex items-center gap-1.5">
-            <input type="text" class="link-url-input flex-1 min-w-0 p-2 rounded-lg smart-box text-xs" placeholder="Link, number ya email paste karein" value="${urlVal.replace(/"/g, '&quot;')}" />
+            <input type="text" class="link-url-input flex-1 min-w-0 p-2 rounded-lg smart-box text-xs" placeholder="Link, number ya email paste karein" value="${escapeHtmlAttr(urlVal)}" />
             <select class="link-style-select w-24 shrink-0 p-2 rounded-lg smart-box text-[11px]">
               ${styleOptionsHtml}
             </select>
@@ -816,7 +938,7 @@
         const row = document.createElement("div");
         row.className = "flex items-center gap-1 smart-box p-1.5 rounded-lg w-full";
         row.innerHTML = `
-          <input type="text" class="prize-label flex-1 min-w-0 p-1.5 rounded smart-box text-xs" placeholder="Inaam (jaise: 10% Off)" value="${labelVal.replace(/"/g, '&quot;')}" />
+          <input type="text" class="prize-label flex-1 min-w-0 p-1.5 rounded smart-box text-xs" placeholder="Inaam (jaise: 10% Off)" value="${escapeHtmlAttr(labelVal)}" />
           <input type="number" min="1" max="100" class="prize-weight w-12 shrink-0 p-1.5 rounded smart-box text-xs text-center font-semibold" placeholder="%" value="${weightVal}" />
           <span class="text-[10px] muted-text shrink-0">%</span>
           <button type="button" class="del-prize px-1 font-bold text-xs shrink-0">✕</button>
@@ -906,7 +1028,7 @@
               ${mode === "wheel" ? "Spin Wheel • 24h Locked" : "Scratch Card • 24h Locked"}
             </span>
             <p class="text-[11px] muted-text mt-2">Aapka Jeeta Hua Inaam:</p>
-            <p class="text-xl font-extrabold brand-heading mt-0.5">${lockedPrize}</p>
+            <p class="text-xl font-extrabold brand-heading mt-0.5">${escapeHtmlAttr(lockedPrize)}</p>
             <p class="text-[10px] muted-text mt-1">Yeh reward 24 ghante ke liye lock ho chuka hai</p>
             ${showContinueBtn ? `
               <button type="button" onclick="continueToFinalLinks()" class="mt-2.5 w-full accent-btn py-2 rounded-xl font-bold text-xs">
@@ -933,7 +1055,7 @@
           const midAngle = start + sliceDeg / 2;
           labelsHtml += `
             <div style="position:absolute; top:50%; left:50%; width:46%; transform-origin:0% 50%; transform:rotate(${midAngle - 90}deg); text-align:right; padding-right:8px;" class="text-[10px] font-bold text-[#1E1718] truncate pointer-events-none">
-              ${item.label}
+              ${escapeHtmlAttr(item.label)}
             </div>
           `;
         });
@@ -984,7 +1106,7 @@
             <div class="relative w-full h-24 mt-2 rounded-xl overflow-hidden border border-[#C09398] flex items-center justify-center">
               <div class="text-center px-3">
                 <p class="text-[11px] muted-text">Aapka inaam:</p>
-                <p class="text-lg font-extrabold brand-heading">${chosenPrize}</p>
+                <p class="text-lg font-extrabold brand-heading">${escapeHtmlAttr(chosenPrize)}</p>
               </div>
               <canvas id="scratchCanvas" class="absolute inset-0 w-full h-full cursor-pointer touch-none"></canvas>
             </div>
@@ -1047,6 +1169,105 @@
       }
     }
 
+    function renderReturningPositiveRewardScreen(card, t, savedLockedPrize = "") {
+      renderGlobalStrip(globalBannerSettings, false);
+      const activeRewardMode = getActiveRewardMode(card);
+      const modeToRender = activeRewardMode !== "none" ? activeRewardMode : "wheel";
+      const actionButtons = buildShopLinksList(card, t);
+      const showOffer = isOfferActive(card);
+      let wonCouponText = savedLockedPrize || "";
+
+      app.innerHTML = `
+        <div class="flex justify-between items-center mb-2">
+          ${card.show_open_badge ? `
+            <span class="text-[10px] px-2.5 py-0.5 rounded-full font-bold rg-status-pill">
+              ${card.is_shop_open !== false ? t.openNow : t.closedNow}
+            </span>
+          ` : `<span></span>`}
+          <select onchange="changeLanguage(this.value)" class="text-[10px] px-2 py-0.5 rounded-full smart-box font-semibold">
+            <option value="hinglish" ${currentLang === 'hinglish' ? 'selected' : ''}>Hinglish</option>
+            <option value="hi" ${currentLang === 'hi' ? 'selected' : ''}>हिंदी</option>
+            <option value="en" ${currentLang === 'en' ? 'selected' : ''}>English</option>
+            <option value="ur" ${currentLang === 'ur' ? 'selected' : ''}>اردو</option>
+            <option value="pa" ${currentLang === 'pa' ? 'selected' : ''}>ਪੰਜਾਬੀ</option>
+          </select>
+        </div>
+
+        <div class="text-center">
+          ${renderShopLogoCrest(card)}
+          <h1 class="text-xl font-extrabold mt-2.5 brand-heading">${escapeHtmlAttr(card.shop_name)}</h1>
+          <p class="text-xs muted-text mt-1">Aap pehle hi review de chuke hain—pehle apna reward check karein:</p>
+        </div>
+
+        ${showOffer ? `
+          <div class="mt-3 smart-box rounded-2xl p-3 text-center">
+            <span class="text-[10px] uppercase tracking-wider accent-badge font-bold px-2.5 py-0.5 rounded-full">${escapeHtmlAttr(card.offer_badge || 'Special Sale / Offer')}</span>
+            <p class="text-sm font-bold mt-1.5">${escapeHtmlAttr(card.offer_text)}</p>
+          </div>
+        ` : ""}
+
+        <div id="rewardGameArea" class="mt-3"></div>
+
+        <button type="button" onclick="continueToFinalLinks()" class="mt-3 w-full accent-btn py-2.5 rounded-xl font-bold text-xs">
+          Continue to Thank You →
+        </button>
+
+        <div id="inquiryBox" class="hidden mt-4 smart-box rounded-2xl p-4 space-y-2">
+          <p class="text-xs font-bold">${t.inqTitle}</p>
+          <input id="inqName" placeholder="${t.inqName}" class="w-full p-2 text-xs rounded-lg smart-box" />
+          <input id="inqNote" placeholder="${t.inqNote}" class="w-full p-2 text-xs rounded-lg smart-box" />
+          <button onclick="sendInquiryWhatsApp()" class="w-full accent-btn font-bold py-2 rounded-xl text-xs">${t.inqSend}</button>
+        </div>
+
+        ${actionButtons.length > 0 ? `<div class="mt-4 space-y-2">${actionButtons.join("")}</div>` : ""}
+
+        <div class="mt-5 pt-3 border-t border-[var(--border-soft)] flex justify-between items-center text-[10px] muted-text">
+          <span>ROYAL VIP SMART TAP • VERIFIED</span>
+          <button onclick="openOwnerStats()" class="font-semibold hover:underline">Owner Stats 🔒</button>
+        </div>
+        ${renderLegalFooterNote()}
+      `;
+
+      initRewardGame(
+        modeToRender,
+        card.reward_items_json,
+        "",
+        (prizeLabel) => {
+          wonCouponText = prizeLabel;
+          saveCardVisitState(card.card_id, { type: "positive", completedPositive: true, wonPrize: prizeLabel });
+        },
+        { lockedPrize: savedLockedPrize, showContinueBtn: false }
+      );
+
+      window.changeLanguage = (lang) => {
+        currentLang = lang;
+        const latest = readCardVisitState(card.card_id);
+        renderReturningPositiveRewardScreen(card, UI_TEXT[lang] || UI_TEXT.hinglish, (latest && latest.wonPrize) || wonCouponText);
+      };
+      window.continueToFinalLinks = () => {
+        saveCardVisitState(card.card_id, { type: "positive", completedPositive: true, wonPrize: wonCouponText });
+        renderFinalPositiveScreen(card, t, wonCouponText);
+      };
+      window.toggleInquiryBox = () => document.getElementById("inquiryBox").classList.toggle("hidden");
+      window.sendInquiryWhatsApp = () => {
+        const n = document.getElementById("inqName").value.trim();
+        const note = document.getElementById("inqNote").value.trim();
+        if (!n || !note) return alert("Naam aur kaam likhein");
+        const phone = card.whatsapp.replace(/\D/g, "").slice(-10);
+        window.open(`https://wa.me/91${phone}?text=${encodeURIComponent(`Inquiry for ${card.shop_name}\nName: ${n}\nNote: ${note}`)}`, "_blank", "noopener,noreferrer");
+      };
+      window.downloadVCard = () => {
+        const phone = card.whatsapp.replace(/\D/g, "").slice(-10);
+        const vcard = `BEGIN:VCARD\nVERSION:3.0\nFN:${card.shop_name}\nTEL;TYPE=CELL:+91${phone}\nURL:${window.location.href}\nEND:VCARD`;
+        const blob = new Blob([vcard], { type: "text/vcard" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = `${card.shop_name.replace(/\s+/g, "_")}.vcf`;
+        a.click();
+      };
+      window.openOwnerStats = () => verifyAndOpenOwnerDashboard(card);
+    }
+
     async function init() {
       if (!db) return;
       clearRuntimeError();
@@ -1055,7 +1276,16 @@
       if (settingsErr && canShowInternalDiagnostics()) {
         showRuntimeError("app_settings Load Error: " + settingsErr.message);
       }
-      renderGlobalStrip(settings);
+      globalBannerSettings = {
+        global_banner: (settings && settings.global_banner) || "",
+        banner_active: Boolean(settings && settings.banner_active),
+        ad_type: (settings && settings.ad_type) || "text",
+        ad_url: (settings && settings.ad_url) || "",
+        ad_image_url: (settings && settings.ad_image_url) || "",
+        ad_cta: (settings && settings.ad_cta) || "Open",
+        ad_show_label: Boolean(settings && settings.ad_show_label)
+      };
+      renderGlobalStrip(globalBannerSettings, false);
 
       if (isAdmin) {
         applyThemeAndFont({ theme_preset: "light_rose", font_preset: "default" });
@@ -1074,7 +1304,7 @@
         if (error && canShowInternalDiagnostics()) {
           showRuntimeError("Card Load Error: " + error.message);
         }
-        app.innerHTML = `<div class="text-center py-8 font-semibold">Card unavailable or invalid (${cardId})${renderLegalFooterNote()}</div>`;
+        app.innerHTML = `<div class="text-center py-8 font-semibold">Card unavailable or invalid (${escapeHtmlAttr(cardId)})${renderLegalFooterNote()}</div>`;
         return;
       }
 
@@ -1093,15 +1323,23 @@
       const t = UI_TEXT[currentLang] || UI_TEXT.hinglish;
       const visitState = readCardVisitState(card.card_id);
       const isLocked24h = Boolean(visitState && visitState.isWithin24h);
+      const hasCompletedPositive = Boolean(visitState && visitState.completedPositive);
 
-      if (isLocked24h) {
-        if (visitState.type === "low") {
-          return renderLowRatingLockedScreen(card, t, Boolean(visitState.complaintSent));
+      if (hasCompletedPositive) {
+        const activeRewardMode = getActiveRewardMode(card);
+        const savedPrize = (visitState && visitState.wonPrize) || "";
+        if (activeRewardMode !== "none" && !savedPrize) {
+          return renderReturningPositiveRewardScreen(card, t, "");
         }
-        if (visitState.type === "menu") {
-          return renderSimpleLinksMenuScreen(card, t, visitState.wonPrize || "");
-        }
-        return renderFinalPositiveScreen(card, t, visitState.wonPrize || "");
+        return renderFinalPositiveScreen(card, t, savedPrize);
+      }
+
+      if (isLocked24h && visitState.type === "low") {
+        return renderLowRatingLockedScreen(card, t, Boolean(visitState.complaintSent));
+      }
+
+      if (isLocked24h && visitState.type === "menu") {
+        return renderSimpleLinksMenuScreen(card, t, visitState.wonPrize || "");
       }
 
       const safeGoogleUrl = sanitizeExternalUrl(card.google_url);
@@ -1109,7 +1347,7 @@
         if (shouldCountMetric(card.card_id, "google_clicks")) {
           db.rpc("increment_card_metric", { p_card_id: card.card_id, p_metric: "google_clicks" }).then();
         }
-        saveCardVisitState(card.card_id, { type: "positive", wonPrize: "" });
+        saveCardVisitState(card.card_id, { type: "positive", completedPositive: true, wonPrize: "" });
         window.location.href = safeGoogleUrl;
         return;
       }
@@ -1125,15 +1363,16 @@
     }
 
     function renderActivationForm(card) {
+      renderGlobalStrip(globalBannerSettings, false);
       app.innerHTML = `
         <div class="text-center mb-3">
-          <span class="accent-badge text-[11px] px-3 py-1 rounded-full font-bold">CARD: ${card.card_id}</span>
+          <span class="accent-badge text-[11px] px-3 py-1 rounded-full font-bold">CARD: ${escapeHtmlAttr(card.card_id)}</span>
           <h1 class="text-xl font-bold mt-2 brand-heading">Activate Smart Card</h1>
           <p class="text-[11px] muted-text mt-0.5">Unique 4-digit PIN set karein aur T&amp;C accept karke activate karein</p>
         </div>
         <form id="activateForm" class="space-y-2.5 text-xs max-h-[68vh] overflow-y-auto pr-1">
           <div><label class="font-medium">Dukaan ka naam *</label><input required id="shop_name" placeholder="Jaise: Cafe Royal" class="w-full mt-1 p-2.5 rounded-xl smart-box" /></div>
-          <div><label class="font-medium">Tagline / Sub-text</label><input id="tagline" value="${UI_TEXT.hinglish.defaultTagline}" class="w-full mt-1 p-2.5 rounded-xl smart-box" /></div>
+          <div><label class="font-medium">Tagline / Sub-text</label><input id="tagline" value="${escapeHtmlAttr(UI_TEXT.hinglish.defaultTagline)}" class="w-full mt-1 p-2.5 rounded-xl smart-box" /></div>
 
           <div class="grid grid-cols-3 gap-1.5">
             <div><label class="text-[11px] font-medium">Plan Years</label><input id="plan_y" type="number" min="0" value="1" class="w-full mt-1 p-2 rounded-xl smart-box text-center" /></div>
@@ -1280,6 +1519,7 @@
     }
 
     function renderNoProtectionWithGoogleLink(card, t) {
+      renderGlobalStrip(globalBannerSettings, false);
       const sampleReview = generateSmartReview(card);
       const activeRewardMode = getActiveRewardMode(card);
       const actionButtons = buildShopLinksList(card, t);
@@ -1305,14 +1545,14 @@
 
         <div class="text-center">
           ${renderShopLogoCrest(card)}
-          <h1 class="text-2xl font-extrabold mt-2.5 brand-heading leading-snug">${card.shop_name}</h1>
-          <p class="text-xs muted-text mt-1">${card.tagline || t.defaultTagline}</p>
+          <h1 class="text-2xl font-extrabold mt-2.5 brand-heading leading-snug">${escapeHtmlAttr(card.shop_name)}</h1>
+          <p class="text-xs muted-text mt-1">${escapeHtmlAttr(card.tagline || t.defaultTagline)}</p>
         </div>
 
         ${showOffer ? `
           <div class="mt-3.5 smart-box rounded-2xl p-3 text-center">
-            <span class="text-[10px] uppercase tracking-wider accent-badge font-bold px-2.5 py-0.5 rounded-full">${card.offer_badge || 'Special Sale / Offer'}</span>
-            <p class="text-sm font-bold mt-1.5">${card.offer_text}</p>
+            <span class="text-[10px] uppercase tracking-wider accent-badge font-bold px-2.5 py-0.5 rounded-full">${escapeHtmlAttr(card.offer_badge || 'Special Sale / Offer')}</span>
+            <p class="text-sm font-bold mt-1.5">${escapeHtmlAttr(card.offer_text)}</p>
           </div>
         ` : ""}
 
@@ -1352,7 +1592,7 @@
       };
 
       window.continueToFinalLinks = () => {
-        saveCardVisitState(card.card_id, { type: "positive", wonPrize: wonCouponText });
+        saveCardVisitState(card.card_id, { type: "positive", completedPositive: true, wonPrize: wonCouponText });
         renderFinalPositiveScreen(card, t, wonCouponText);
       };
 
@@ -1362,7 +1602,7 @@
           card.google_clicks = (card.google_clicks || 0) + 1;
           db.rpc("increment_card_metric", { p_card_id: card.card_id, p_metric: "google_clicks" }).then();
         }
-        saveCardVisitState(card.card_id, { type: "positive", wonPrize: "" });
+        saveCardVisitState(card.card_id, { type: "positive", completedPositive: true, wonPrize: "" });
 
         if (cleanGoogleUrl) window.open(cleanGoogleUrl, "_blank", "noopener,noreferrer");
 
@@ -1371,7 +1611,7 @@
           document.getElementById("noProtAfterReviewBox").classList.remove("hidden");
           initRewardGame(activeRewardMode, card.reward_items_json, cleanGoogleUrl, (prizeLabel) => {
             wonCouponText = prizeLabel;
-            saveCardVisitState(card.card_id, { type: "positive", wonPrize: prizeLabel });
+            saveCardVisitState(card.card_id, { type: "positive", completedPositive: true, wonPrize: prizeLabel });
           }, { showContinueBtn: true });
         } else {
           renderFinalPositiveScreen(card, t, "");
@@ -1399,6 +1639,7 @@
     }
 
     function renderSimpleLinksMenuScreen(card, t, savedLockedPrize = "") {
+      renderGlobalStrip(globalBannerSettings, false);
       const actionButtons = buildShopLinksList(card, t);
       const showOffer = isOfferActive(card);
       const activeRewardMode = getActiveRewardMode(card);
@@ -1421,14 +1662,14 @@
 
         <div class="text-center">
           ${renderShopLogoCrest(card)}
-          <h1 class="text-2xl font-extrabold mt-2.5 brand-heading leading-snug">${card.shop_name}</h1>
-          ${card.tagline ? `<p class="text-xs muted-text mt-1">${card.tagline}</p>` : ""}
+          <h1 class="text-2xl font-extrabold mt-2.5 brand-heading leading-snug">${escapeHtmlAttr(card.shop_name)}</h1>
+          ${card.tagline ? `<p class="text-xs muted-text mt-1">${escapeHtmlAttr(card.tagline)}</p>` : ""}
         </div>
 
         ${showOffer ? `
           <div class="mt-3.5 smart-box rounded-2xl p-3 text-center">
-            <span class="text-[10px] uppercase tracking-wider accent-badge font-bold px-2.5 py-0.5 rounded-full">${card.offer_badge || 'Special Sale / Offer'}</span>
-            <p class="text-sm font-bold mt-1.5">${card.offer_text}</p>
+            <span class="text-[10px] uppercase tracking-wider accent-badge font-bold px-2.5 py-0.5 rounded-full">${escapeHtmlAttr(card.offer_badge || 'Special Sale / Offer')}</span>
+            <p class="text-sm font-bold mt-1.5">${escapeHtmlAttr(card.offer_text)}</p>
           </div>
         ` : ""}
 
@@ -1489,13 +1730,14 @@
     }
 
     function renderLowRatingLockedScreen(card, t, alreadySent = false) {
+      renderGlobalStrip(globalBannerSettings, false);
       saveCardVisitState(card.card_id, { type: "low", complaintSent: Boolean(alreadySent) });
       const actionButtons = buildShopLinksList(card, t);
 
       app.innerHTML = `
         <div class="text-center">
           ${renderShopLogoCrest(card)}
-          <h1 class="text-xl font-extrabold mt-2.5 brand-heading">${card.shop_name}</h1>
+          <h1 class="text-xl font-extrabold mt-2.5 brand-heading">${escapeHtmlAttr(card.shop_name)}</h1>
         </div>
 
         <div id="complaintSection" class="${alreadySent ? 'hidden' : ''} mt-4 smart-box rounded-2xl p-4">
@@ -1567,22 +1809,23 @@
     }
 
     function renderFinalPositiveScreen(card, t, wonPrize = "") {
-      saveCardVisitState(card.card_id, { type: "positive", wonPrize: wonPrize || "" });
+      renderGlobalStrip(globalBannerSettings, true);
+      saveCardVisitState(card.card_id, { type: "positive", completedPositive: true, wonPrize: wonPrize || "" });
 
       const actionButtons = buildShopLinksList(card, t);
       const showOffer = isOfferActive(card);
       const prizeHtml = wonPrize
-        ? `<div class="mt-3 smart-box rounded-xl p-2.5 text-center"><span class="text-[11px] muted-text block">${t.wonCouponLabel}</span><b class="text-sm font-extrabold brand-heading">${wonPrize}</b></div>`
+        ? `<div class="mt-3 smart-box rounded-xl p-2.5 text-center"><span class="text-[11px] muted-text block">${t.wonCouponLabel}</span><b class="text-sm font-extrabold brand-heading">${escapeHtmlAttr(wonPrize)}</b></div>`
         : "";
       const offerHtml = showOffer
-        ? `<div class="mt-3 smart-box rounded-2xl p-3 text-center"><span class="text-[10px] uppercase tracking-wider accent-badge font-bold px-2.5 py-0.5 rounded-full">${card.offer_badge || 'Special Sale / Offer'}</span><p class="text-sm font-bold mt-1.5">${card.offer_text}</p></div>`
+        ? `<div class="mt-3 smart-box rounded-2xl p-3 text-center"><span class="text-[10px] uppercase tracking-wider accent-badge font-bold px-2.5 py-0.5 rounded-full">${escapeHtmlAttr(card.offer_badge || 'Special Sale / Offer')}</span><p class="text-sm font-bold mt-1.5">${escapeHtmlAttr(card.offer_text)}</p></div>`
         : "";
 
       app.innerHTML = `
         <div class="text-center">
           ${renderShopLogoCrest(card)}
           <h1 class="text-2xl font-extrabold mt-2.5 brand-heading">${t.finalPosTitle}</h1>
-          <p class="text-xs font-semibold mt-0.5">${card.shop_name}</p>
+          <p class="text-xs font-semibold mt-0.5">${escapeHtmlAttr(card.shop_name)}</p>
           <p class="text-xs muted-text mt-1">${t.finalPosSub}</p>
         </div>
 
@@ -1599,7 +1842,7 @@
         ${actionButtons.length > 0 ? `<div class="mt-4 space-y-2">${actionButtons.join("")}</div>` : ""}
 
         <div class="mt-5 pt-3 border-t border-[var(--border-soft)] flex justify-between items-center text-[10px] muted-text">
-          <span>ROYAL VIP SMART TAP • 24H LOCKED</span>
+          <span>ROYAL VIP SMART TAP • VERIFIED</span>
           <button onclick="openOwnerStats()" class="font-semibold hover:underline">Owner Stats 🔒</button>
         </div>
         ${renderLegalFooterNote()}
@@ -1626,6 +1869,7 @@
     }
 
     function renderCustomerHub(card) {
+      renderGlobalStrip(globalBannerSettings, false);
       const t = UI_TEXT[currentLang] || UI_TEXT.hinglish;
       const sampleReview = generateSmartReview(card);
       const activeRewardMode = getActiveRewardMode(card);
@@ -1653,14 +1897,14 @@
 
         <div class="text-center">
           ${renderShopLogoCrest(card)}
-          <h1 class="text-2xl font-extrabold mt-2.5 brand-heading leading-snug">${card.shop_name}</h1>
-          <p class="text-xs muted-text mt-1">${card.tagline || t.defaultTagline}</p>
+          <h1 class="text-2xl font-extrabold mt-2.5 brand-heading leading-snug">${escapeHtmlAttr(card.shop_name)}</h1>
+          <p class="text-xs muted-text mt-1">${escapeHtmlAttr(card.tagline || t.defaultTagline)}</p>
         </div>
 
         ${showOffer ? `
           <div class="mt-3.5 smart-box rounded-2xl p-3 text-center">
-            <span class="text-[10px] uppercase tracking-wider accent-badge font-bold px-2.5 py-0.5 rounded-full">${card.offer_badge || 'Special Sale / Offer'}</span>
-            <p class="text-sm font-bold mt-1.5">${card.offer_text}</p>
+            <span class="text-[10px] uppercase tracking-wider accent-badge font-bold px-2.5 py-0.5 rounded-full">${escapeHtmlAttr(card.offer_badge || 'Special Sale / Offer')}</span>
+            <p class="text-sm font-bold mt-1.5">${escapeHtmlAttr(card.offer_text)}</p>
           </div>
         ` : ""}
 
@@ -1734,7 +1978,7 @@
       };
 
       window.continueToFinalLinks = () => {
-        saveCardVisitState(card.card_id, { type: "positive", wonPrize: wonCouponText });
+        saveCardVisitState(card.card_id, { type: "positive", completedPositive: true, wonPrize: wonCouponText });
         renderFinalPositiveScreen(card, t, wonCouponText);
       };
 
@@ -1745,7 +1989,7 @@
           return;
         }
 
-        saveCardVisitState(card.card_id, { type: "positive", wonPrize: "" });
+        saveCardVisitState(card.card_id, { type: "positive", completedPositive: true, wonPrize: "" });
         const starBox = document.getElementById("starBox");
         if (starBox) starBox.classList.add("hidden");
         try { await navigator.clipboard.writeText(sampleReview); } catch (e) {}
@@ -1761,7 +2005,7 @@
         if (activeRewardMode !== "none") {
           initRewardGame(activeRewardMode, card.reward_items_json, safeGoogleUrl, (prizeLabel) => {
             wonCouponText = prizeLabel;
-            saveCardVisitState(card.card_id, { type: "positive", wonPrize: prizeLabel });
+            saveCardVisitState(card.card_id, { type: "positive", completedPositive: true, wonPrize: prizeLabel });
           }, { showContinueBtn: true });
           if (safeGoogleUrl) {
             setTimeout(() => { window.open(safeGoogleUrl, "_blank", "noopener,noreferrer"); }, 800);
@@ -1780,7 +2024,9 @@
     }
 
     async function verifyAndOpenOwnerDashboard(card) {
+      dismissMobileKeyboard();
       const enteredPin = prompt("4-digit Owner PIN dalein:");
+      dismissMobileKeyboard();
       if (enteredPin === null) return;
       const cleanPin = enteredPin.trim();
       if (!/^[0-9]{4}$/.test(cleanPin)) return alert("4-digit numeric PIN dalein!");
@@ -1796,14 +2042,16 @@
         return alert(error?.message || "Galat PIN!");
       }
       renderOwnerDashboard({ ...card, ...data }, cleanPin);
+      setTimeout(dismissMobileKeyboard, 80);
     }
 
     function renderOwnerDashboard(card, verifiedPin) {
+      renderGlobalStrip(globalBannerSettings, false);
       const isRewardOn = getActiveRewardMode(card) !== "none";
       app.innerHTML = `
         <div class="text-center mb-3">
           <span class="accent-badge text-[10px] px-3 py-1 rounded-full font-bold">OWNER DASHBOARD</span>
-          <h2 class="text-lg font-bold mt-2 brand-heading">${card.shop_name}</h2>
+          <h2 class="text-lg font-bold mt-2 brand-heading">${escapeHtmlAttr(card.shop_name)}</h2>
         </div>
 
         <div class="grid grid-cols-3 gap-2 text-center my-3">
@@ -1862,6 +2110,7 @@
         let customTxt = null;
         if (!isOfferActive(card) && (!card.offer_text || !card.offer_text.trim())) {
           const txt = prompt("Offer text likhein:");
+          dismissMobileKeyboard();
           if (!txt || !txt.trim()) return;
           customTxt = txt.trim();
         }
@@ -1888,12 +2137,13 @@
     }
 
     function renderExpiredScreen(card) {
+      renderGlobalStrip(globalBannerSettings, false);
       app.innerHTML = `
         <div class="text-center py-4">
           <div class="text-4xl mb-2 brand-heading">⏳</div>
           <h2 class="text-xl font-bold brand-heading">Plan Expired</h2>
-          <p class="text-sm muted-text mt-2"><b>${card.shop_name}</b> (${card.card_id}) ki validity khatam ho chuki hai.</p>
-          <a href="https://wa.me/91${YOUR_UPI_PHONE}?text=Renew%20Card%20${card.card_id}" target="_blank" rel="noopener noreferrer" class="block w-full accent-btn font-bold py-3 rounded-xl mt-4 text-sm text-center">
+          <p class="text-sm muted-text mt-2"><b>${escapeHtmlAttr(card.shop_name)}</b> (${escapeHtmlAttr(card.card_id)}) ki validity khatam ho chuki hai.</p>
+          <a href="https://wa.me/91${YOUR_UPI_PHONE}?text=Renew%20Card%20${encodeURIComponent(card.card_id)}" target="_blank" rel="noopener noreferrer" class="block w-full accent-btn font-bold py-3 rounded-xl mt-4 text-sm text-center">
             Renew Service Now
           </a>
           ${renderLegalFooterNote()}
@@ -1902,8 +2152,9 @@
     }
 
     function renderAdminLogin(settings, settingsErr) {
+      renderGlobalStrip(globalBannerSettings, false);
       const errBanner = settingsErr
-        ? `<p class="text-[11px] text-red-700 bg-red-50 border border-red-300 rounded-xl p-2 mb-3 break-words">DB Notice: ${settingsErr.message}</p>`
+        ? `<p class="text-[11px] text-red-700 bg-red-50 border border-red-300 rounded-xl p-2 mb-3 break-words">DB Notice: ${escapeHtmlAttr(settingsErr.message)}</p>`
         : "";
       app.innerHTML = `
         <h2 class="text-xl font-bold text-center mb-3 brand-heading">Master Admin Panel</h2>
@@ -1921,6 +2172,7 @@
             return alert(error?.message || "Galat password!");
           }
           sessionAdminPass = enteredPass;
+          dismissMobileKeyboard();
           renderAdminPanel(data);
         });
       };
@@ -2054,6 +2306,7 @@
     }
 
     function openBulkQrMergeStudio(originUrl) {
+      renderGlobalStrip(globalBannerSettings, false);
       const cleanBase = String(originUrl || window.location.origin).replace(/\/+$/, "");
       let masterImgDataUrl = "";
       let customDesignMap = {};
@@ -2513,12 +2766,12 @@
       if (!db || !sessionAdminPass) return;
 
       let cards = [];
-      let curSettings = { global_banner: "", banner_active: false };
+      let curSettings = { ...globalBannerSettings };
       let dbErrorMsg = "";
 
       if (preloadedBundle) {
         cards = preloadedBundle.cards || [];
-        curSettings = preloadedBundle.settings || curSettings;
+        curSettings = { ...curSettings, ...(preloadedBundle.settings || {}) };
       } else {
         const { data, error } = await db.rpc("admin_fetch_dashboard", { p_admin_pass: sessionAdminPass });
         if (error) {
@@ -2526,11 +2779,12 @@
           showRuntimeError("Admin RPC Error: " + dbErrorMsg);
         } else if (data) {
           cards = data.cards || [];
-          curSettings = data.settings || curSettings;
+          curSettings = { ...curSettings, ...(data.settings || {}) };
         }
       }
 
-      renderGlobalStrip(curSettings);
+      globalBannerSettings = curSettings;
+      renderGlobalStrip(globalBannerSettings, false);
 
       const baseUrl = window.location.origin;
       window.allCardsCache = cards;
@@ -2551,7 +2805,7 @@
         });
 
         const emptyMsg = dbErrorMsg
-          ? `<div class="text-center text-red-700 bg-red-50 border border-red-300 rounded-xl p-3 break-words">DB Error: ${dbErrorMsg}</div>`
+          ? `<div class="text-center text-red-700 bg-red-50 border border-red-300 rounded-xl p-3 break-words">DB Error: ${escapeHtmlAttr(dbErrorMsg)}</div>`
           : `<p class="text-center muted-text py-4">Koi card nahi mila</p>`;
 
         document.getElementById("cardsListContainer").innerHTML = filtered.map(c => {
@@ -2562,7 +2816,7 @@
           return `
           <div class="smart-box p-3 rounded-xl">
             <div class="flex justify-between items-center font-bold text-sm">
-              <span>${c.card_id} — ${c.shop_name || "Unused"}</span>
+              <span>${escapeHtmlAttr(c.card_id)} — ${escapeHtmlAttr(c.shop_name || "Unused")}</span>
               <span class="rg-status-pill text-[10px] px-2 py-0.5 rounded-full font-extrabold">${String(c.status || "inactive").toUpperCase()}</span>
             </div>
 
@@ -2584,8 +2838,8 @@
               </button>
             </div>
 
-            <p class="muted-text mt-1.5 break-all">Link: ${baseUrl}/?id=${c.card_id}</p>
-            ${c.expires_at ? `<p class="muted-text mt-0.5">PIN: <b>${c.owner_pin || 'Not Set'}</b> | Valid: <b>${new Date(c.expires_at).toLocaleDateString()}</b></p>` : `<p class="muted-text mt-0.5">PIN: <b>${c.owner_pin || 'Not Set'}</b></p>`}
+            <p class="muted-text mt-1.5 break-all">Link: ${baseUrl}/?id=${escapeHtmlAttr(c.card_id)}</p>
+            ${c.expires_at ? `<p class="muted-text mt-0.5">PIN: <b>${escapeHtmlAttr(c.owner_pin || 'Not Set')}</b> | Valid: <b>${new Date(c.expires_at).toLocaleDateString()}</b></p>` : `<p class="muted-text mt-0.5">PIN: <b>${escapeHtmlAttr(c.owner_pin || 'Not Set')}</b></p>`}
 
             <div class="flex gap-1.5 mt-2 pt-2 border-t border-[var(--border-soft)]">
               <button onclick="openCardScreen('${c.card_id}', 'plan')" class="flex-1 smart-box px-2 py-1.5 rounded font-semibold">1. Plan &amp; Info</button>
@@ -2628,15 +2882,41 @@
       drawAdminList();
 
       window.openBroadcastEditor = () => {
+        const curType = curSettings.ad_type || "text";
         app.innerHTML = `
-          <h2 class="text-base font-bold brand-heading mb-3">All-Cards Top Strip</h2>
-          <div class="space-y-3 text-xs">
-            <label class="flex items-center justify-between smart-box p-3 rounded-xl">
-              <span>Sabhi cards par Top Strip chalu karein</span>
+          <h2 class="text-base font-bold brand-heading mb-2">All-Cards Top Strip (Single Ad)</h2>
+          <div class="space-y-2.5 text-xs max-h-[70vh] overflow-y-auto pr-1">
+            <label class="flex items-center justify-between smart-box p-2.5 rounded-xl">
+              <span>Sabhi cards ke Thank You screen par Top Strip chalu karein</span>
               <input type="checkbox" id="b_active" ${curSettings.banner_active ? "checked" : ""} class="w-4 h-4" />
             </label>
-            <input id="b_text" value="${curSettings.global_banner || ""}" placeholder="Banner message likhein..." class="w-full p-2.5 rounded-xl smart-box" />
-            <div class="flex gap-2">
+
+            <label class="flex items-center justify-between smart-box p-2.5 rounded-xl font-bold">
+              <span>Advertisement tag dikhayein (Tick = Show, Untick = Hide)</span>
+              <input type="checkbox" id="b_ad_label" ${curSettings.ad_show_label ? "checked" : ""} class="w-4 h-4" />
+            </label>
+
+            <div>
+              <label class="font-medium block mb-1">Ad Style (Ek baar mein sirf 1 type):</label>
+              <select id="b_ad_type" class="w-full p-2.5 rounded-xl smart-box font-semibold">
+                <option value="text" ${curType === "text" ? "selected" : ""}>1. Normal Strip (Text + Link)</option>
+                <option value="banner" ${curType === "banner" ? "selected" : ""}>2. Compact Banner + Open Button</option>
+                <option value="poster" ${curType === "poster" ? "selected" : ""}>3. Poster Strip (Image + Link)</option>
+              </select>
+            </div>
+
+            <input id="b_text" value="${escapeHtmlAttr(curSettings.global_banner || "")}" placeholder="Banner / Ad text likhein..." class="w-full p-2.5 rounded-xl smart-box" />
+            <input id="b_ad_url" value="${escapeHtmlAttr(curSettings.ad_url || "")}" placeholder="Click karne par khulne wala link (https://...)" class="w-full p-2.5 rounded-xl smart-box" />
+            <input id="b_ad_cta" value="${escapeHtmlAttr(curSettings.ad_cta || "Open")}" placeholder="Button text (jaise: Open)" class="w-full p-2.5 rounded-xl smart-box" />
+            <input id="b_ad_img" value="${escapeHtmlAttr(curSettings.ad_image_url || "")}" placeholder="Image URL (Banner/Poster ke liye)" class="w-full p-2.5 rounded-xl smart-box" />
+            <input id="b_ad_file" type="file" accept="image/*" class="w-full text-[11px]" />
+
+            <div class="smart-box p-2.5 rounded-xl space-y-1">
+              <p class="text-[10px] font-bold muted-text">Live Top Preview (Sabke Thank You screen par aisa dikhega):</p>
+              <div id="b_live_preview" class="top-broadcast-strip !static rounded-xl"></div>
+            </div>
+
+            <div class="flex gap-2 pt-1">
               <button onclick="saveBroadcast()" class="flex-1 accent-btn py-2.5 rounded-xl font-bold">Save</button>
               <button onclick="clearBroadcast()" class="smart-box px-3 py-2.5 rounded-xl font-bold">Remove</button>
               <button onclick="renderAdminPanel()" class="smart-box px-3 py-2.5 rounded-xl">Back</button>
@@ -2644,28 +2924,117 @@
           </div>
         `;
 
+        const syncLivePreview = () => {
+          const previewCfg = {
+            global_banner: document.getElementById("b_text").value,
+            banner_active: true,
+            ad_type: document.getElementById("b_ad_type").value,
+            ad_url: document.getElementById("b_ad_url").value,
+            ad_cta: document.getElementById("b_ad_cta").value,
+            ad_image_url: document.getElementById("b_ad_img").value,
+            ad_show_label: document.getElementById("b_ad_label").checked
+          };
+          document.getElementById("b_live_preview").innerHTML = buildTopAdHtml(previewCfg);
+        };
+
+        ["b_ad_type", "b_text", "b_ad_url", "b_ad_cta", "b_ad_img", "b_ad_label"].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) {
+            el.addEventListener("input", syncLivePreview);
+            el.addEventListener("change", syncLivePreview);
+          }
+        });
+
+        document.getElementById("b_ad_file").onchange = async (e) => {
+          const f = e.target.files?.[0];
+          if (!f) return;
+          const dataUrl = await readFileAsDataUrl(f);
+          document.getElementById("b_ad_img").value = dataUrl;
+          syncLivePreview();
+        };
+
+        syncLivePreview();
+
         window.saveBroadcast = async () => {
           await runGuardedAction("save_broadcast", null, async () => {
             const msg = document.getElementById("b_text").value.trim();
             const act = document.getElementById("b_active").checked;
-            const { error } = await db.rpc("admin_set_banner", {
+            const adType = document.getElementById("b_ad_type").value || "text";
+            const rawAdUrl = document.getElementById("b_ad_url").value.trim();
+            const safeAdUrl = rawAdUrl ? sanitizeExternalUrl(rawAdUrl) : "";
+            const adCta = document.getElementById("b_ad_cta").value.trim() || "Open";
+            const adImg = sanitizeImageSrc(document.getElementById("b_ad_img").value.trim()) || null;
+            const adShowLabel = document.getElementById("b_ad_label").checked;
+
+            if (rawAdUrl && !safeAdUrl) {
+              return alert("Valid ad link (https://...) dalein");
+            }
+
+            const hasContent = Boolean(msg || adImg);
+            let { error } = await db.rpc("admin_set_banner", {
               p_admin_pass: sessionAdminPass,
               p_global_banner: msg || null,
-              p_banner_active: act && Boolean(msg)
+              p_banner_active: act && hasContent,
+              p_ad_type: adType,
+              p_ad_url: safeAdUrl || null,
+              p_ad_image_url: adImg,
+              p_ad_cta: adCta,
+              p_ad_show_label: adShowLabel
             });
+
+            if (error) {
+              const fallback = await db.rpc("admin_set_banner", {
+                p_admin_pass: sessionAdminPass,
+                p_global_banner: msg || null,
+                p_banner_active: act && hasContent
+              });
+              error = fallback.error;
+            }
+
             if (runDbError("Broadcast Save Error", error)) return;
+            globalBannerSettings = {
+              global_banner: msg || "",
+              banner_active: act && hasContent,
+              ad_type: adType,
+              ad_url: safeAdUrl || "",
+              ad_image_url: adImg || "",
+              ad_cta: adCta,
+              ad_show_label: adShowLabel
+            };
             renderAdminPanel();
           });
         };
 
         window.clearBroadcast = async () => {
           await runGuardedAction("clear_broadcast", null, async () => {
-            const { error } = await db.rpc("admin_set_banner", {
+            let { error } = await db.rpc("admin_set_banner", {
               p_admin_pass: sessionAdminPass,
               p_global_banner: null,
-              p_banner_active: false
+              p_banner_active: false,
+              p_ad_type: "text",
+              p_ad_url: null,
+              p_ad_image_url: null,
+              p_ad_cta: "Open",
+              p_ad_show_label: false
             });
+            if (error) {
+              const fallback = await db.rpc("admin_set_banner", {
+                p_admin_pass: sessionAdminPass,
+                p_global_banner: null,
+                p_banner_active: false
+              });
+              error = fallback.error;
+            }
             if (runDbError("Broadcast Clear Error", error)) return;
+            globalBannerSettings = {
+              global_banner: "",
+              banner_active: false,
+              ad_type: "text",
+              ad_url: "",
+              ad_image_url: "",
+              ad_cta: "Open",
+              ad_show_label: false
+            };
             renderAdminPanel();
           });
         };
@@ -2679,6 +3048,7 @@
             let txt = c.offer_text;
             if (!txt) {
               txt = prompt("Offer text likhein:");
+              dismissMobileKeyboard();
               if (!txt || !txt.trim()) return;
             }
             const { error } = await db.rpc("admin_update_card", {
@@ -2716,6 +3086,7 @@
         await runGuardedAction("create_single_card", null, async () => {
           const nextNum = String(window.allCardsCache.length + 1).padStart(3, "0");
           const newId = prompt("Naya Card ID dalein:", `CARD${nextNum}`);
+          dismissMobileKeyboard();
           if (!newId) return;
           const { error } = await db.rpc("admin_create_card", {
             p_admin_pass: sessionAdminPass,
@@ -2770,14 +3141,14 @@
 
         if (tab === "plan") {
           app.innerHTML = `
-            <h2 class="text-base font-bold brand-heading mb-2">${c.card_id} — Screen 1: Plan &amp; Basic Info</h2>
+            <h2 class="text-base font-bold brand-heading mb-2">${escapeHtmlAttr(c.card_id)} — Screen 1: Plan &amp; Basic Info</h2>
             ${tabBarHtml}
             <form id="screenPlanForm" class="space-y-2.5 text-xs max-h-[62vh] overflow-y-auto pr-1">
-              <div><label class="font-medium">Shop Name</label><input id="p_shop" value="${c.shop_name || ""}" class="w-full mt-1 p-2 rounded-lg smart-box" /></div>
-              <div><label class="font-medium">Tagline</label><input id="p_tag" value="${c.tagline || ""}" class="w-full mt-1 p-2 rounded-lg smart-box" /></div>
-              <div><label class="font-medium">Google Review Link</label><input id="p_google" value="${c.google_url || ""}" class="w-full mt-1 p-2 rounded-lg smart-box" /></div>
-              <div><label class="font-medium">Owner WhatsApp</label><input id="p_wa" value="${c.whatsapp || ""}" class="w-full mt-1 p-2 rounded-lg smart-box" /></div>
-              <div><label class="font-medium">Unique Owner PIN (4 Digit)</label><input maxlength="4" pattern="[0-9]{4}" id="p_pin" value="${c.owner_pin || ""}" placeholder="4-digit PIN" class="w-full mt-1 p-2 rounded-lg smart-box text-center font-bold" /></div>
+              <div><label class="font-medium">Shop Name</label><input id="p_shop" value="${escapeHtmlAttr(c.shop_name || "")}" class="w-full mt-1 p-2 rounded-lg smart-box" /></div>
+              <div><label class="font-medium">Tagline</label><input id="p_tag" value="${escapeHtmlAttr(c.tagline || "")}" class="w-full mt-1 p-2 rounded-lg smart-box" /></div>
+              <div><label class="font-medium">Google Review Link</label><input id="p_google" value="${escapeHtmlAttr(c.google_url || "")}" class="w-full mt-1 p-2 rounded-lg smart-box" /></div>
+              <div><label class="font-medium">Owner WhatsApp</label><input id="p_wa" value="${escapeHtmlAttr(c.whatsapp || "")}" class="w-full mt-1 p-2 rounded-lg smart-box" /></div>
+              <div><label class="font-medium">Unique Owner PIN (4 Digit)</label><input maxlength="4" pattern="[0-9]{4}" id="p_pin" value="${escapeHtmlAttr(c.owner_pin || "")}" placeholder="4-digit PIN" class="w-full mt-1 p-2 rounded-lg smart-box text-center font-bold" /></div>
 
               <div class="smart-box p-2.5 rounded-xl">
                 <p class="font-bold mb-1.5">Card Validity (Set Y / M / D from Today):</p>
@@ -2837,7 +3208,7 @@
           };
         } else if (tab === "design") {
           app.innerHTML = `
-            <h2 class="text-base font-bold brand-heading mb-2">${c.card_id} — Screen 2: Timers, Theme &amp; ON/OFF</h2>
+            <h2 class="text-base font-bold brand-heading mb-2">${escapeHtmlAttr(c.card_id)} — Screen 2: Timers, Theme &amp; ON/OFF</h2>
             ${tabBarHtml}
             <form id="screenDesignForm" class="space-y-2.5 text-xs max-h-[62vh] overflow-y-auto pr-1">
               <div class="grid grid-cols-2 gap-2">
@@ -2859,11 +3230,11 @@
                 </div>
               </div>
 
-              <div><label class="font-medium">External Font Name (Optional)</label><input id="d_font_name" value="${c.custom_font_name || ""}" placeholder="Khali chhodne par default font" class="w-full mt-1 p-2 rounded-lg smart-box" /></div>
-              <div><label class="font-medium">External Font CSS URL (Optional)</label><input id="d_font_url" value="${c.custom_font_url || ""}" placeholder="https://fonts.googleapis.com/..." class="w-full mt-1 p-2 rounded-lg smart-box" /></div>
-              <div><label class="font-medium">Custom Logo URL (Empty = Auto Initial)</label><input id="d_logo" value="${c.logo_url || ""}" placeholder="https://..." class="w-full mt-1 p-2 rounded-lg smart-box" /></div>
-              <div><label class="font-medium">Custom Background URL</label><input id="d_bg" value="${c.custom_bg_url || ""}" placeholder="https://..." class="w-full mt-1 p-2 rounded-lg smart-box" /></div>
-              <div><label class="font-medium">Custom Review Text</label><input id="d_rev" value="${c.custom_review_text || ""}" placeholder="Optional custom review" class="w-full mt-1 p-2 rounded-lg smart-box" /></div>
+              <div><label class="font-medium">External Font Name (Optional)</label><input id="d_font_name" value="${escapeHtmlAttr(c.custom_font_name || "")}" placeholder="Khali chhodne par default font" class="w-full mt-1 p-2 rounded-lg smart-box" /></div>
+              <div><label class="font-medium">External Font CSS URL (Optional)</label><input id="d_font_url" value="${escapeHtmlAttr(c.custom_font_url || "")}" placeholder="https://fonts.googleapis.com/..." class="w-full mt-1 p-2 rounded-lg smart-box" /></div>
+              <div><label class="font-medium">Custom Logo URL (Empty = Auto Initial)</label><input id="d_logo" value="${escapeHtmlAttr(c.logo_url || "")}" placeholder="https://..." class="w-full mt-1 p-2 rounded-lg smart-box" /></div>
+              <div><label class="font-medium">Custom Background URL</label><input id="d_bg" value="${escapeHtmlAttr(c.custom_bg_url || "")}" placeholder="https://..." class="w-full mt-1 p-2 rounded-lg smart-box" /></div>
+              <div><label class="font-medium">Custom Review Text</label><input id="d_rev" value="${escapeHtmlAttr(c.custom_review_text || "")}" placeholder="Optional custom review" class="w-full mt-1 p-2 rounded-lg smart-box" /></div>
 
               <div class="smart-box p-2.5 rounded-xl space-y-2">
                 <p class="font-bold">Google Protection / Review &amp; Time (Y / M / D):</p>
@@ -2880,8 +3251,8 @@
               <div class="smart-box p-2.5 rounded-xl space-y-1.5">
                 <p class="font-bold">Main Screen Offer Notice &amp; Time (Y / M / D):</p>
                 <label class="flex items-center justify-between"><span>Offer Notice ON</span><input type="checkbox" id="d_offer_on" ${c.show_offer ? "checked" : ""} class="w-4 h-4" /></label>
-                <input id="d_offer_badge" value="${c.offer_badge || "Special Sale / Offer"}" class="w-full p-2 rounded-lg smart-box" />
-                <input id="d_offer_txt" value="${c.offer_text || ""}" placeholder="Jaise: Dukaan par 20% offer chal raha hai" class="w-full p-2 rounded-lg smart-box" />
+                <input id="d_offer_badge" value="${escapeHtmlAttr(c.offer_badge || "Special Sale / Offer")}" class="w-full p-2 rounded-lg smart-box" />
+                <input id="d_offer_txt" value="${escapeHtmlAttr(c.offer_text || "")}" placeholder="Jaise: Dukaan par 20% offer chal raha hai" class="w-full p-2 rounded-lg smart-box" />
                 <div class="grid grid-cols-3 gap-1.5 pt-1">
                   <div><span class="text-[10px] muted-text">Offer Years</span><input id="d_oy" type="number" min="0" value="0" class="w-full p-1.5 rounded smart-box text-center" /></div>
                   <div><span class="text-[10px] muted-text">Offer Months</span><input id="d_om" type="number" min="0" value="0" class="w-full p-1.5 rounded smart-box text-center" /></div>
@@ -2910,7 +3281,7 @@
                 <p class="font-bold">Other Buttons ON / OFF:</p>
                 <label class="flex items-center justify-between"><span>WhatsApp Button</span><input type="checkbox" id="d_wa" ${c.show_wa_btn !== false ? "checked" : ""} class="w-4 h-4" /></label>
                 <label class="flex items-center justify-between"><span>UPI Payment Button</span><input type="checkbox" id="d_upi_on" ${c.show_upi_btn ? "checked" : ""} class="w-4 h-4" /></label>
-                <input id="d_upi" value="${c.upi_id || ""}" placeholder="UPI ID" class="w-full p-2 rounded-lg smart-box" />
+                <input id="d_upi" value="${escapeHtmlAttr(c.upi_id || "")}" placeholder="UPI ID" class="w-full p-2 rounded-lg smart-box" />
                 <label class="flex items-center justify-between"><span>Open / Closed Badge</span><input type="checkbox" id="d_open_b" ${c.show_open_badge ? "checked" : ""} class="w-4 h-4" /></label>
                 <label class="flex items-center justify-between"><span>Save Contact (vCard)</span><input type="checkbox" id="d_vcard" ${c.show_vcard_btn !== false ? "checked" : ""} class="w-4 h-4" /></label>
                 <label class="flex items-center justify-between"><span>Inquiry / Appointment Form</span><input type="checkbox" id="d_inq" ${c.show_inquiry_btn ? "checked" : ""} class="w-4 h-4" /></label>
@@ -2989,7 +3360,7 @@
           };
         } else {
           app.innerHTML = `
-            <h2 class="text-base font-bold brand-heading mb-2">${c.card_id} — Screen 3: Shop Owner Permissions</h2>
+            <h2 class="text-base font-bold brand-heading mb-2">${escapeHtmlAttr(c.card_id)} — Screen 3: Shop Owner Permissions</h2>
             ${tabBarHtml}
             <form id="screenOwnerForm" class="space-y-3 text-xs">
               <div class="smart-box p-3 rounded-xl space-y-2.5">
