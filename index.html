@@ -139,19 +139,16 @@
     .muted-text { color: var(--text-muted); }
 
     .top-broadcast-strip {
-      position: fixed;
-      top: 0;
-      left: 0;
-      right: 0;
-      z-index: 50;
+      position: relative;
+      width: 100%;
       background: linear-gradient(90deg, var(--accent-main), var(--accent-strong));
       color: var(--text-primary);
       font-size: 11px;
       font-weight: 700;
-      padding: 6px 10px;
+      padding: 8px 10px;
       text-align: center;
       border-bottom: 1px solid var(--border-soft);
-      box-shadow: 0 4px 12px rgba(192, 147, 152, 0.2);
+      box-shadow: 0 4px 12px rgba(192, 147, 152, 0.16);
     }
 
     @keyframes spin-glow { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
@@ -162,13 +159,13 @@
     }
   </style>
 </head>
-<body class="theme-light_rose min-h-screen flex flex-col items-center justify-center p-3.5 pt-12">
+<body class="theme-light_rose min-h-screen flex flex-col items-center justify-center p-3.5">
 
-  <div id="globalTopStrip" class="hidden top-broadcast-strip"></div>
   <div id="runtimeErrorBanner" class="hidden w-full max-w-md mb-2 p-2.5 rounded-xl bg-red-50 border border-red-300 text-red-800 text-[11px] break-words"></div>
 
   <div id="app" class="w-full max-w-md smart-surface rounded-3xl p-4">
-    <div class="text-center py-12 muted-text text-sm font-medium">
+    <div id="globalTopStrip" class="hidden top-broadcast-strip -mx-4 -mt-4 mb-3"></div>
+    <div id="appContent" class="text-center py-12 muted-text text-sm font-medium">
       Loading Smart Tap...
     </div>
   </div>
@@ -266,7 +263,7 @@
     const ONE_DAY_MS = 24 * 60 * 60 * 1000;
     const TAP_COOLDOWN_MS = 45 * 1000;
 
-    const app = document.getElementById("app");
+    const app = document.getElementById("appContent");
     const errBannerEl = document.getElementById("runtimeErrorBanner");
     let currentLang = "hinglish";
     let db = null;
@@ -462,10 +459,10 @@
       let contentHtml = "";
       if (adType === "poster") {
         contentHtml = `
-          <div class="max-w-md mx-auto">
+          <div class="w-full">
             ${adBadge}
             ${safeImg
-              ? `<img src="${escapeHtmlAttr(safeImg)}" alt="Advertisement" class="w-full max-h-36 object-cover rounded-lg border border-black/20" />`
+              ? `<img src="${escapeHtmlAttr(safeImg)}" alt="Advertisement" class="w-full max-h-40 object-cover rounded-lg border border-black/20" />`
               : `<div class="py-2 text-[11px] font-bold">${escapeHtmlAttr(text || "Advertisement Poster")}</div>`
             }
             ${text && safeImg ? `<p class="text-[10px] font-bold mt-1 truncate">${escapeHtmlAttr(text)}</p>` : ""}
@@ -473,7 +470,7 @@
         `;
       } else if (adType === "banner") {
         contentHtml = `
-          <div class="max-w-md mx-auto">
+          <div class="w-full">
             ${adBadge}
             <div class="flex items-center justify-between gap-2 text-left">
               <div class="flex items-center gap-2 min-w-0">
@@ -486,7 +483,7 @@
         `;
       } else {
         contentHtml = `
-          <div class="max-w-md mx-auto">
+          <div class="w-full">
             ${adBadge}
             <div class="text-[11px] font-bold">${escapeHtmlAttr(text)}</div>
           </div>
@@ -508,11 +505,9 @@
       if (allowOnCurrentScreen && cfg.banner_active && (hasText || hasImg)) {
         strip.innerHTML = buildTopAdHtml(cfg);
         strip.classList.remove("hidden");
-        document.body.style.paddingTop = (cfg.ad_type === "poster" && hasImg) ? "11.5rem" : "3.25rem";
       } else {
         strip.innerHTML = "";
         strip.classList.add("hidden");
-        document.body.style.paddingTop = "2.25rem";
       }
     }
 
@@ -2963,7 +2958,7 @@
 
             <div class="smart-box p-2.5 rounded-xl space-y-1">
               <p class="text-[10px] font-bold muted-text">Live Top Preview (Sabke Thank You screen par aisa dikhega):</p>
-              <div id="b_live_preview" class="top-broadcast-strip !static rounded-xl"></div>
+              <div id="b_live_preview" class="top-broadcast-strip rounded-xl"></div>
             </div>
 
             <div class="flex gap-2 pt-1">
