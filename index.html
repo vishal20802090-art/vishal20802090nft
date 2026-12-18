@@ -173,6 +173,20 @@
     </div>
   </div>
 
+  <!-- Custom Owner PIN Modal (prevents mobile prompt keyboard freeze) -->
+  <div id="ownerPinModal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+    <div class="w-full max-w-xs smart-surface rounded-2xl p-4 text-center space-y-3">
+      <h3 class="text-sm font-extrabold brand-heading">Owner PIN Verify</h3>
+      <p class="text-[11px] muted-text">4-digit Owner PIN dalein:</p>
+      <input id="ownerPinModalInput" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="••••" class="w-full p-2.5 rounded-xl smart-box text-center text-base font-bold tracking-widest" />
+      <p id="ownerPinModalErr" class="hidden text-[11px] text-red-600 font-semibold"></p>
+      <div class="flex gap-2">
+        <button type="button" id="ownerPinCancelBtn" class="flex-1 smart-box py-2 rounded-xl text-xs font-bold">Cancel</button>
+        <button type="button" id="ownerPinSubmitBtn" class="flex-1 accent-btn py-2 rounded-xl text-xs font-extrabold">Verify</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Complete 19-Point Terms, Conditions & Privacy Modal -->
   <div id="legalModal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
     <div class="w-full max-w-md smart-surface rounded-2xl p-4 max-h-[85vh] overflow-y-auto text-xs space-y-2.5">
@@ -270,23 +284,62 @@
 
     function dismissMobileKeyboard() {
       try {
-        if (document.activeElement && typeof document.activeElement.blur === "function") {
-          document.activeElement.blur();
+        const active = document.activeElement;
+        if (active && typeof active.blur === "function") {
+          active.blur();
         }
         const sel = window.getSelection ? window.getSelection() : null;
         if (sel && sel.removeAllRanges) sel.removeAllRanges();
         const dummy = document.createElement("input");
         dummy.type = "text";
         dummy.readOnly = true;
-        dummy.style.position = "fixed";
-        dummy.style.opacity = "0";
-        dummy.style.pointerEvents = "none";
+        dummy.style.cssText = "position:fixed;top:-999px;left:-999px;opacity:0;";
         document.body.appendChild(dummy);
         dummy.focus();
         dummy.blur();
         dummy.remove();
-        window.scrollTo(0, 0);
       } catch (e) {}
+    }
+
+    function promptOwnerPinModal() {
+      return new Promise((resolve) => {
+        const modal = document.getElementById("ownerPinModal");
+        const input = document.getElementById("ownerPinModalInput");
+        const errEl = document.getElementById("ownerPinModalErr");
+        const cancelBtn = document.getElementById("ownerPinCancelBtn");
+        const submitBtn = document.getElementById("ownerPinSubmitBtn");
+
+        input.value = "";
+        errEl.classList.add("hidden");
+        errEl.textContent = "";
+        modal.classList.remove("hidden");
+        setTimeout(() => input.focus(), 60);
+
+        const cleanup = (val) => {
+          input.blur();
+          modal.classList.add("hidden");
+          cancelBtn.onclick = null;
+          submitBtn.onclick = null;
+          input.onkeydown = null;
+          dismissMobileKeyboard();
+          resolve(val);
+        };
+
+        cancelBtn.onclick = () => cleanup(null);
+        submitBtn.onclick = () => {
+          const cleanPin = input.value.trim();
+          if (!/^[0-9]{4}$/.test(cleanPin)) {
+            errEl.textContent = "4-digit numeric PIN dalein!";
+            errEl.classList.remove("hidden");
+            return;
+          }
+          cleanup(cleanPin);
+        };
+        input.onkeydown = (e) => {
+          if (e.key === "Enter") submitBtn.click();
+          if (e.key === "Escape") cleanup(null);
+        };
+      });
     }
 
     window.openLegalModal = () => {
@@ -403,39 +456,39 @@
       const showAdLabel = Boolean(cfg && cfg.ad_show_label);
 
       const adBadge = showAdLabel
-        ? `<span class="inline-block bg-black/75 text-white text-[9px] font-extrabold px-1.5 py-0.5 rounded uppercase tracking-wider shrink-0">ADVERTISEMENT</span>`
+        ? `<div class="text-center mb-1"><span class="inline-block bg-black/80 text-white text-[9px] font-extrabold px-2 py-0.5 rounded uppercase tracking-wider">ADVERTISEMENT</span></div>`
         : "";
 
       let contentHtml = "";
-      if (adType === "banner") {
+      if (adType === "poster") {
         contentHtml = `
-          <div class="max-w-md mx-auto flex items-center justify-between gap-2 text-left">
-            <div class="flex items-center gap-2 min-w-0">
-              ${adBadge}
-              ${safeImg ? `<img src="${escapeHtmlAttr(safeImg)}" alt="Ad" class="w-6 h-6 rounded object-cover shrink-0 border border-black/20" />` : ""}
-              <span class="truncate text-[11px] font-bold">${escapeHtmlAttr(text || "Sponsored Offer")}</span>
-            </div>
-            ${safeUrl ? `<span class="bg-zinc-900 text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full shrink-0">${escapeHtmlAttr(ctaText)}</span>` : ""}
+          <div class="max-w-md mx-auto">
+            ${adBadge}
+            ${safeImg
+              ? `<img src="${escapeHtmlAttr(safeImg)}" alt="Advertisement" class="w-full max-h-36 object-cover rounded-lg border border-black/20" />`
+              : `<div class="py-2 text-[11px] font-bold">${escapeHtmlAttr(text || "Advertisement Poster")}</div>`
+            }
+            ${text && safeImg ? `<p class="text-[10px] font-bold mt-1 truncate">${escapeHtmlAttr(text)}</p>` : ""}
           </div>
         `;
-      } else if (adType === "poster") {
+      } else if (adType === "banner") {
         contentHtml = `
-          <div class="max-w-md mx-auto flex items-center justify-between gap-2 text-left">
-            <div class="flex items-center gap-2 min-w-0">
-              ${safeImg ? `<img src="${escapeHtmlAttr(safeImg)}" alt="Poster Ad" class="h-12 w-20 rounded object-cover shrink-0 border border-black/20" />` : ""}
-              <div class="min-w-0">
-                ${adBadge ? `<div class="mb-0.5">${adBadge}</div>` : ""}
-                <p class="truncate text-[11px] font-bold">${escapeHtmlAttr(text || "Featured Promotion")}</p>
+          <div class="max-w-md mx-auto">
+            ${adBadge}
+            <div class="flex items-center justify-between gap-2 text-left">
+              <div class="flex items-center gap-2 min-w-0">
+                ${safeImg ? `<img src="${escapeHtmlAttr(safeImg)}" alt="Ad" class="w-7 h-7 rounded object-cover shrink-0 border border-black/20" />` : ""}
+                <span class="truncate text-[11px] font-bold">${escapeHtmlAttr(text || "Sponsored Offer")}</span>
               </div>
+              ${safeUrl ? `<span class="bg-zinc-900 text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full shrink-0">${escapeHtmlAttr(ctaText)}</span>` : ""}
             </div>
-            ${safeUrl ? `<span class="bg-zinc-900 text-white text-[10px] font-bold px-2 py-1 rounded shrink-0">${escapeHtmlAttr(ctaText)}</span>` : ""}
           </div>
         `;
       } else {
         contentHtml = `
-          <div class="max-w-md mx-auto flex items-center justify-center gap-1.5 flex-wrap">
+          <div class="max-w-md mx-auto">
             ${adBadge}
-            <span>${escapeHtmlAttr(text)}</span>
+            <div class="text-[11px] font-bold">${escapeHtmlAttr(text)}</div>
           </div>
         `;
       }
@@ -455,9 +508,11 @@
       if (allowOnCurrentScreen && cfg.banner_active && (hasText || hasImg)) {
         strip.innerHTML = buildTopAdHtml(cfg);
         strip.classList.remove("hidden");
+        document.body.style.paddingTop = (cfg.ad_type === "poster" && hasImg) ? "11.5rem" : "3.25rem";
       } else {
         strip.innerHTML = "";
         strip.classList.add("hidden");
+        document.body.style.paddingTop = "2.25rem";
       }
     }
 
@@ -769,7 +824,7 @@
       if (safeLogo) {
         return `
           <div class="w-20 h-20 rounded-full overflow-hidden mx-auto border-2 accent-badge flex items-center justify-center shadow-sm">
-            <img src="${safeLogo}" alt="${card.shop_name || 'Logo'}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" class="w-full h-full object-cover" />
+            <img src="${safeLogo}" alt="${escapeHtmlAttr(card.shop_name || 'Logo')}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" class="w-full h-full object-cover" />
             <div style="display:none;" class="w-full h-full accent-btn items-center justify-center text-2xl font-extrabold">${initial}</div>
           </div>
         `;
@@ -841,7 +896,7 @@
       const meta = detectLinkMeta(rawUrl, customName, styleKey);
       if (!meta || !meta.href) return "";
       const targetAttr = meta.href.startsWith("tel:") || meta.href.startsWith("mailto:") ? "" : `target="_blank" rel="noopener noreferrer"`;
-      return `<a href="${meta.href}" ${targetAttr} class="block w-full text-center ${meta.btnClass} py-2.5 rounded-xl font-semibold text-sm">${meta.icon} ${meta.label}</a>`;
+      return `<a href="${meta.href}" ${targetAttr} class="block w-full text-center ${meta.btnClass} py-2.5 rounded-xl font-semibold text-sm">${meta.icon} ${escapeHtmlAttr(meta.label)}</a>`;
     }
 
     function createLinkBuilderUI(containerId, existingSmartLinks) {
@@ -2024,12 +2079,8 @@
     }
 
     async function verifyAndOpenOwnerDashboard(card) {
-      dismissMobileKeyboard();
-      const enteredPin = prompt("4-digit Owner PIN dalein:");
-      dismissMobileKeyboard();
-      if (enteredPin === null) return;
-      const cleanPin = enteredPin.trim();
-      if (!/^[0-9]{4}$/.test(cleanPin)) return alert("4-digit numeric PIN dalein!");
+      const cleanPin = await promptOwnerPinModal();
+      if (cleanPin === null) return;
 
       const { data, error } = await db.rpc("owner_dashboard_action", {
         p_card_id: card.card_id,
@@ -2109,8 +2160,7 @@
       window.ownerToggleOffer = async () => {
         let customTxt = null;
         if (!isOfferActive(card) && (!card.offer_text || !card.offer_text.trim())) {
-          const txt = prompt("Offer text likhein:");
-          dismissMobileKeyboard();
+          const txt = await promptOwnerPinModal();
           if (!txt || !txt.trim()) return;
           customTxt = txt.trim();
         }
@@ -3047,8 +3097,7 @@
           if (!currentlyOn) {
             let txt = c.offer_text;
             if (!txt) {
-              txt = prompt("Offer text likhein:");
-              dismissMobileKeyboard();
+              txt = await promptOwnerPinModal();
               if (!txt || !txt.trim()) return;
             }
             const { error } = await db.rpc("admin_update_card", {
