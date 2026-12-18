@@ -4,6 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Royal VIP Smart Tap</title>
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-YVRL90L5F5"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-YVRL90L5F5');
+  </script>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js" onerror="loadFallbackQrScript()"></script>
@@ -282,6 +290,15 @@
     };
     const busyActionKeys = new Set();
 
+    function trackAdClickInGa4(targetUrl) {
+      if (typeof window.gtag === "function") {
+        window.gtag("event", "ad_strip_click", {
+          event_category: "monetization",
+          event_label: targetUrl
+        });
+      }
+    }
+
     function dismissMobileKeyboard() {
       try {
         const active = document.activeElement;
@@ -494,7 +511,7 @@
       }
 
       if (safeUrl) {
-        return `<a href="${escapeHtmlAttr(safeUrl)}" target="_blank" rel="noopener noreferrer" class="block w-full hover:opacity-95">${contentHtml}</a>`;
+        return `<a href="${escapeHtmlAttr(safeUrl)}" onclick="trackAdClickInGa4(this.href)" target="_blank" rel="noopener noreferrer" class="block w-full hover:opacity-95">${contentHtml}</a>`;
       }
       return contentHtml;
     }
