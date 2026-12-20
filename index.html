@@ -324,6 +324,8 @@
     const YOUR_UPI_PHONE = "8960188867";
     const ONE_DAY_MS = 24 * 60 * 60 * 1000;
     const TAP_COOLDOWN_MS = 12 * 60 * 60 * 1000;
+    const MAX_AD_IMAGE_CHARS = 1400000;
+    const WEAK_PINS = new Set(["0000", "1111", "1234", "2580", "9999", "1212", "0123", "4321"]);
 
     const app = document.getElementById("app");
     const errBannerEl = document.getElementById("runtimeErrorBanner");
@@ -490,7 +492,7 @@
 
     function sanitizeExternalUrl(raw) {
       const val = String(raw || "").trim();
-      if (!val) return "";
+      if (!val || val.length > 2048) return "";
       const lower = val.toLowerCase();
       if (lower.startsWith("javascript:") || lower.startsWith("data:") || lower.startsWith("vbscript:") || lower.startsWith("file:")) {
         return "";
@@ -503,8 +505,15 @@
     function sanitizeImageSrc(raw) {
       const val = String(raw || "").trim();
       if (!val) return "";
-      if (/^data:image\/(png|jpe?g|webp|gif);base64,/i.test(val)) return val;
+      if (/^data:image\/svg/i.test(val)) return "";
+      if (/^data:image\/(png|jpe?g|webp|gif);base64,/i.test(val)) {
+        return val.length <= MAX_AD_IMAGE_CHARS ? val : "";
+      }
       return sanitizeExternalUrl(val);
+    }
+
+    function isStrongPin(pinVal) {
+      return /^[0-9]{4}$/.test(pinVal) && !WEAK_PINS.has(pinVal);
     }
 
     function escapeHtmlAttr(str) {
@@ -1527,7 +1536,7 @@
           <div><label class="font-medium">Google Review Link</label><input id="google_url" placeholder="https://g.page/r/..." class="w-full mt-1 p-2.5 rounded-xl smart-box" /></div>
           <div><label class="font-medium">Owner WhatsApp *</label><input required id="whatsapp" type="tel" placeholder="9876543210" class="w-full mt-1 p-2.5 rounded-xl smart-box" /></div>
           <div>
-            <label class="font-bold">Unique Owner PIN (4 Digit, no 0000/1111/1234) *</label>
+            <label class="font-bold">Unique Owner PIN (4 Digit, no weak PINs) *</label>
             <input required id="owner_pin" maxlength="4" pattern="[0-9]{4}" inputmode="numeric" placeholder="Jaise: 4829" class="w-full mt-1 p-2.5 rounded-xl smart-box font-bold text-center" />
           </div>
 
@@ -1581,8 +1590,8 @@
         const submitBtn = document.getElementById("activateSubmitBtn");
         await runGuardedAction(`activate_${card.card_id}`, submitBtn, async () => {
           const pinVal = document.getElementById("owner_pin").value.trim();
-          if (!/^[0-9]{4}$/.test(pinVal) || ["0000", "1111", "1234"].includes(pinVal)) {
-            return alert("Kripya 4-digit ka unique PIN dalein (0000, 1111, 1234 na dalein)");
+          if (!isStrongPin(pinVal)) {
+            return alert("Kripya 4-digit ka strong unique PIN dalein (0000, 1111, 1234, 2580, 9999 na dalein)");
           }
           if (!document.getElementById("accept_tnc").checked) {
             return alert("Pehle Terms & Conditions accept karein");
@@ -2147,6 +2156,14 @@
     }
 
     async function verifyAndOpenOwnerDashboard(card) {
+      const failKey = `royal_pin_fail_${card.card_id}`;
+      try {
+        const raw = JSON.parse(localStorage.getItem(failKey) || "{}");
+        if (raw.lockedUntil && Date.now() < Number(raw.lockedUntil)) {
+          return alert("Bahut zyada galat PIN attempts. 15 min baad koshish karein.");
+        }
+      } catch (e) {}
+
       const cleanPin = await promptOwnerPinModal();
       if (cleanPin === null) return;
 
@@ -2158,8 +2175,17 @@
       });
 
       if (error || !data || !data.ok) {
+        try {
+          const raw = JSON.parse(localStorage.getItem(failKey) || "{}");
+          const count = (Number(raw.count) || 0) + 1;
+          localStorage.setItem(failKey, JSON.stringify({
+            count,
+            lockedUntil: count >= 5 ? Date.now() + 15 * 60 * 1000 : 0
+          }));
+        } catch (e) {}
         return alert(error?.message || "Galat PIN!");
       }
+      try { localStorage.removeItem(failKey); } catch (e) {}
       renderOwnerDashboard({ ...card, ...data }, cleanPin);
       setTimeout(dismissMobileKeyboard, 80);
     }
@@ -3141,6 +3167,10 @@
         document.getElementById("b_ad_file").onchange = async (e) => {
           const f = e.target.files?.[0];
           if (!f) return;
+          if (f.size > 950000) {
+            e.target.value = "";
+            return alert("Image 950KB se chhoti rakhein ya direct URL paste karein.");
+          }
           const dataUrl = await readFileAsDataUrl(f);
           document.getElementById("b_ad_img").value = dataUrl;
           syncLivePreview();
@@ -3156,11 +3186,15 @@
             const rawAdUrl = document.getElementById("b_ad_url").value.trim();
             const safeAdUrl = rawAdUrl ? sanitizeExternalUrl(rawAdUrl) : "";
             const adCta = document.getElementById("b_ad_cta").value.trim() || "Open";
-            const adImg = sanitizeImageSrc(document.getElementById("b_ad_img").value.trim()) || null;
+            const rawAdImg = document.getElementById("b_ad_img").value.trim();
+            const adImg = rawAdImg ? sanitizeImageSrc(rawAdImg) : "";
             const adShowLabel = document.getElementById("b_ad_label").checked;
 
             if (rawAdUrl && !safeAdUrl) {
               return alert("Valid ad link (https://...) dalein");
+            }
+            if (rawAdImg && !adImg) {
+              return alert("Valid PNG/JPG/WEBP image URL ya chhoti file (<950KB) dein");
             }
 
             const hasContent = Boolean(msg || adImg);
@@ -3170,7 +3204,7 @@
               p_banner_active: act && hasContent,
               p_ad_type: adType,
               p_ad_url: safeAdUrl || null,
-              p_ad_image_url: adImg,
+              p_ad_image_url: adImg || null,
               p_ad_cta: adCta,
               p_ad_show_label: adShowLabel
             });
@@ -3368,8 +3402,8 @@
                 document.getElementById("p_d").value
               );
               const pinVal = document.getElementById("p_pin").value.trim();
-              if (pinVal && (!/^[0-9]{4}$/.test(pinVal) || ["0000", "1111", "1234"].includes(pinVal))) {
-                return alert("Unique 4-digit PIN dalein (0000, 1111, 1234 avoid karein)");
+              if (pinVal && !isStrongPin(pinVal)) {
+                return alert("Strong unique 4-digit PIN dalein (0000, 1111, 1234, 2580, 9999 avoid karein)");
               }
 
               const rawGoogle = document.getElementById("p_google").value.trim();
