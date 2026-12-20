@@ -2167,6 +2167,9 @@
     function renderOwnerDashboard(card, verifiedPin) {
       renderGlobalStrip(globalBannerSettings, false);
       const isRewardOn = getActiveRewardMode(card) !== "none";
+      const curRewardMode = card.reward_mode || "none";
+      const offerActive = isOfferActive(card);
+
       app.innerHTML = `
         <div class="text-center mb-3">
           <span class="accent-badge text-[10px] px-3 py-1 rounded-full font-bold">OWNER DASHBOARD</span>
@@ -2196,23 +2199,48 @@
           ` : ""}
 
           ${card.owner_can_toggle_offer ? `
-            <button onclick="ownerToggleOffer()" class="w-full py-2.5 rounded-xl font-bold ${isOfferActive(card) ? 'accent-btn' : 'smart-box'}">
-              Offer / Deal: ${isOfferActive(card) ? 'ON (Tap to Turn OFF)' : 'OFF (Tap to Turn ON)'}
+            <button onclick="ownerToggleOffer()" class="w-full py-2.5 rounded-xl font-bold ${offerActive ? 'accent-btn' : 'smart-box'}">
+              Offer / Deal: ${offerActive ? 'ON (Tap to Turn OFF)' : 'OFF (Tap to Turn ON)'}
             </button>
+            <div class="smart-box p-2.5 rounded-xl space-y-1.5">
+              <p class="font-bold">Offer Notice Edit:</p>
+              <label class="flex items-center justify-between"><span>Offer Notice ON</span><input type="checkbox" id="own_offer_on" ${card.show_offer ? "checked" : ""} class="w-4 h-4" /></label>
+              <input id="own_offer_badge" value="${escapeHtmlAttr(card.offer_badge || "Special Sale / Offer")}" placeholder="Badge (jaise: Special Sale / Offer)" class="w-full p-2 rounded-lg smart-box" />
+              <input id="own_offer_text" value="${escapeHtmlAttr(card.offer_text || "")}" placeholder="Notice (jaise: 15% discount on first visit)" class="w-full p-2 rounded-lg smart-box" />
+            </div>
           ` : ""}
 
           ${card.owner_can_toggle_reward ? `
             <button onclick="ownerToggleReward()" class="w-full py-2.5 rounded-xl font-bold ${isRewardOn ? 'accent-btn' : 'smart-box'}">
               Spin / Reward: ${isRewardOn ? 'ON (Tap to Turn OFF)' : 'OFF (Tap to Turn ON)'}
             </button>
+            <div class="smart-box p-2.5 rounded-xl space-y-1.5">
+              <p class="font-bold">Spin Wheel / Scratch Card &amp; % Chance:</p>
+              <select id="own_reward_mode" class="w-full p-2 rounded-lg smart-box">
+                <option value="none" ${curRewardMode === 'none' ? 'selected' : ''}>OFF</option>
+                <option value="wheel" ${curRewardMode === 'wheel' ? 'selected' : ''}>Spin Wheel</option>
+                <option value="scratch" ${curRewardMode === 'scratch' ? 'selected' : ''}>Scratch Card</option>
+              </select>
+              <div id="ownerRewardBuilder"></div>
+            </div>
+          ` : ""}
+
+          ${(card.owner_can_toggle_offer || card.owner_can_toggle_reward) ? `
+            <button type="button" id="ownSaveBtn" onclick="ownerSaveSettings()" class="w-full accent-btn font-bold py-2.5 rounded-xl text-sm">
+              Save Offer &amp; Reward Settings
+            </button>
           ` : ""}
         </div>
 
-        <button onclick="location.reload()" class="w-full accent-btn font-bold py-2.5 rounded-xl mt-4 text-sm">
+        <button onclick="location.reload()" class="w-full smart-box font-bold py-2.5 rounded-xl mt-3 text-sm">
           ← Back to Card
         </button>
         ${renderLegalFooterNote()}
       `;
+
+      const getOwnerRewards = card.owner_can_toggle_reward
+        ? createRewardBuilderUI("ownerRewardBuilder", card.reward_items_json || "")
+        : () => card.reward_items_json || "[]";
 
       window.ownerToggleOpen = async () => {
         const { data, error } = await db.rpc("owner_dashboard_action", {
@@ -2227,7 +2255,7 @@
 
       window.ownerToggleOffer = async () => {
         let customTxt = null;
-        if (!isOfferActive(card) && (!card.offer_text || !card.offer_text.trim())) {
+        if (!offerActive && (!card.offer_text || !card.offer_text.trim())) {
           const txt = await promptOwnerPinModal();
           if (!txt || !txt.trim()) return;
           customTxt = txt.trim();
@@ -2251,6 +2279,48 @@
         });
         if (runDbError("Owner Reward Toggle Error", error)) return;
         renderOwnerDashboard({ ...card, ...data }, verifiedPin);
+      };
+
+      window.ownerSaveSettings = async () => {
+        const saveBtn = document.getElementById("ownSaveBtn");
+        await runGuardedAction(`own_save_${card.card_id}`, saveBtn, async () => {
+          const offerOnEl = document.getElementById("own_offer_on");
+          const offerBadgeEl = document.getElementById("own_offer_badge");
+          const offerTextEl = document.getElementById("own_offer_text");
+          const rewardModeEl = document.getElementById("own_reward_mode");
+
+          const updates = {
+            show_offer: offerOnEl ? offerOnEl.checked : Boolean(card.show_offer),
+            offer_badge: offerBadgeEl ? (offerBadgeEl.value.trim() || "Special Sale / Offer") : (card.offer_badge || "Special Sale / Offer"),
+            offer_text: offerTextEl ? (offerTextEl.value.trim() || null) : (card.offer_text || null),
+            reward_mode: rewardModeEl ? rewardModeEl.value : (card.reward_mode || "none"),
+            reward_items_json: getOwnerRewards()
+          };
+
+          let { data, error } = await db.rpc("owner_dashboard_action", {
+            p_card_id: card.card_id,
+            p_pin: verifiedPin,
+            p_action: "save_settings",
+            p_offer_text: updates.offer_text,
+            p_updates: updates
+          });
+
+          if (error) {
+            const fallback = await db.rpc("owner_dashboard_action", {
+              p_card_id: card.card_id,
+              p_pin: verifiedPin,
+              p_action: "toggle_offer",
+              p_offer_text: updates.offer_text
+            });
+            error = fallback.error;
+            data = fallback.data;
+          }
+
+          if (runDbError("Owner Save Settings Error", error)) return;
+          dismissMobileKeyboard();
+          alert("Saved!");
+          renderOwnerDashboard({ ...card, ...updates, ...(data || {}) }, verifiedPin);
+        });
       };
     }
 
