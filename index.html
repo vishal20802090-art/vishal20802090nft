@@ -2166,9 +2166,12 @@
 
     function renderOwnerDashboard(card, verifiedPin) {
       renderGlobalStrip(globalBannerSettings, false);
-      const isRewardOn = getActiveRewardMode(card) !== "none";
-      const curRewardMode = card.reward_mode || "none";
-      const offerActive = isOfferActive(card);
+      const masterOfferAllowed = card.show_offer === true && isNotExpired(card.offer_expires_at);
+      const masterRewardMode = getActiveRewardMode(card);
+      const masterRewardAllowed = masterRewardMode !== "none";
+      const isRewardOn = masterRewardAllowed;
+      const curRewardMode = masterRewardMode;
+      const offerActive = masterOfferAllowed;
 
       app.innerHTML = `
         <div class="text-center mb-3">
@@ -2198,7 +2201,7 @@
             </button>
           ` : ""}
 
-          ${card.owner_can_toggle_offer ? `
+          ${(card.owner_can_toggle_offer && masterOfferAllowed) ? `
             <button onclick="ownerToggleOffer()" class="w-full py-2.5 rounded-xl font-bold ${offerActive ? 'accent-btn' : 'smart-box'}">
               Offer / Deal: ${offerActive ? 'ON (Tap to Turn OFF)' : 'OFF (Tap to Turn ON)'}
             </button>
@@ -2210,7 +2213,7 @@
             </div>
           ` : ""}
 
-          ${card.owner_can_toggle_reward ? `
+          ${(card.owner_can_toggle_reward && masterRewardAllowed) ? `
             <button onclick="ownerToggleReward()" class="w-full py-2.5 rounded-xl font-bold ${isRewardOn ? 'accent-btn' : 'smart-box'}">
               Spin / Reward: ${isRewardOn ? 'ON (Tap to Turn OFF)' : 'OFF (Tap to Turn ON)'}
             </button>
@@ -2225,7 +2228,7 @@
             </div>
           ` : ""}
 
-          ${(card.owner_can_toggle_offer || card.owner_can_toggle_reward) ? `
+          ${((card.owner_can_toggle_offer && masterOfferAllowed) || (card.owner_can_toggle_reward && masterRewardAllowed)) ? `
             <button type="button" id="ownSaveBtn" onclick="ownerSaveSettings()" class="w-full accent-btn font-bold py-2.5 rounded-xl text-sm">
               Save Offer &amp; Reward Settings
             </button>
@@ -2238,7 +2241,7 @@
         ${renderLegalFooterNote()}
       `;
 
-      const getOwnerRewards = card.owner_can_toggle_reward
+      const getOwnerRewards = (card.owner_can_toggle_reward && masterRewardAllowed)
         ? createRewardBuilderUI("ownerRewardBuilder", card.reward_items_json || "")
         : () => card.reward_items_json || "[]";
 
@@ -2254,6 +2257,7 @@
       };
 
       window.ownerToggleOffer = async () => {
+        if (!masterOfferAllowed) return;
         let customTxt = null;
         if (!offerActive && (!card.offer_text || !card.offer_text.trim())) {
           const txt = await promptOwnerPinModal();
@@ -2271,6 +2275,7 @@
       };
 
       window.ownerToggleReward = async () => {
+        if (!masterRewardAllowed) return;
         const { data, error } = await db.rpc("owner_dashboard_action", {
           p_card_id: card.card_id,
           p_pin: verifiedPin,
@@ -2290,10 +2295,10 @@
           const rewardModeEl = document.getElementById("own_reward_mode");
 
           const updates = {
-            show_offer: offerOnEl ? offerOnEl.checked : Boolean(card.show_offer),
+            show_offer: masterOfferAllowed ? (offerOnEl ? offerOnEl.checked : Boolean(card.show_offer)) : false,
             offer_badge: offerBadgeEl ? (offerBadgeEl.value.trim() || "Special Sale / Offer") : (card.offer_badge || "Special Sale / Offer"),
             offer_text: offerTextEl ? (offerTextEl.value.trim() || null) : (card.offer_text || null),
-            reward_mode: rewardModeEl ? rewardModeEl.value : (card.reward_mode || "none"),
+            reward_mode: masterRewardAllowed ? (rewardModeEl ? rewardModeEl.value : masterRewardMode) : "none",
             reward_items_json: getOwnerRewards()
           };
 
