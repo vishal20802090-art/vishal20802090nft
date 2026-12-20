@@ -332,6 +332,9 @@
     let currentLang = "hinglish";
     let db = null;
     let sessionAdminPass = "";
+    let masterDiagnosticReport = null;
+    let masterCheckDoneForSession = false;
+    const capturedErrors = [];
     let globalBannerSettings = {
       global_banner: "",
       banner_active: false,
@@ -342,6 +345,15 @@
       ad_show_label: false
     };
     const busyActionKeys = new Set();
+
+    function recordError(source, detail) {
+      capturedErrors.push({
+        time: new Date().toLocaleTimeString(),
+        source: String(source || "runtime"),
+        detail: String(detail || "Error")
+      });
+      if (capturedErrors.length > 30) capturedErrors.shift();
+    }
 
     function trackAdClickInGa4(targetUrl) {
       if (typeof window.gtag === "function") {
@@ -437,44 +449,84 @@
     }
 
     function showRuntimeError(msg) {
-      if (!errBannerEl) return;
-      if (!canShowInternalDiagnostics()) {
-        errBannerEl.classList.add("hidden");
-        return;
-      }
-      errBannerEl.innerHTML = `<b>Admin Diagnostics:</b> ${String(msg || "Unknown error")}`;
-      errBannerEl.classList.remove("hidden");
+      recordError("diag", msg);
+      if (errBannerEl) errBannerEl.classList.add("hidden");
     }
 
     function clearRuntimeError() {
-      if (!errBannerEl) return;
-      errBannerEl.textContent = "";
-      errBannerEl.classList.add("hidden");
+      if (errBannerEl) {
+        errBannerEl.textContent = "";
+        errBannerEl.classList.add("hidden");
+      }
     }
 
     window.onerror = function (message, source, lineno, colno) {
-      if (canShowInternalDiagnostics()) {
-        showRuntimeError(`${message} [Line ${lineno || "?"}, Col ${colno || "?"}]`);
-      }
+      recordError("onerror", `${message} [${lineno || "?"}:${colno || "?"}]`);
     };
 
     window.onunhandledrejection = function (event) {
-      if (canShowInternalDiagnostics()) {
-        const reason = event.reason?.message || String(event.reason || "Unhandled Promise Rejection");
-        showRuntimeError(`Async Error: ${reason}`);
-      }
+      const reason = event.reason?.message || String(event.reason || "Unhandled Promise Rejection");
+      recordError("promise", reason);
     };
 
     function runDbError(contextLabel, errorObj) {
       if (!errorObj) return false;
-      if (canShowInternalDiagnostics()) {
-        const detail = `${contextLabel}: ${errorObj.message || errorObj.details || errorObj.hint || "DB query failed"}`;
-        showRuntimeError(detail);
-        alert(detail);
-      } else {
-        alert("Kripya thodi der baad dobara koshish karein.");
-      }
+      recordError(contextLabel, errorObj.message || errorObj.details || errorObj.hint || "DB query failed");
+      alert("Kripya thodi der baad dobara koshish karein.");
       return true;
+    }
+
+    async function runMasterSystemCheck(bundle) {
+      if (masterCheckDoneForSession && masterDiagnosticReport) return masterDiagnosticReport;
+      const checks = [];
+
+      checks.push({
+        label: "Supabase Client",
+        ok: Boolean(db),
+        detail: db ? "Connected" : "SDK missing"
+      });
+
+      const cardsArr = (bundle && Array.isArray(bundle.cards)) ? bundle.cards : [];
+      const settingsObj = (bundle && bundle.settings) ? bundle.settings : null;
+      checks.push({
+        label: "Admin Bundle",
+        ok: Boolean(bundle),
+        detail: `Cards: ${cardsArr.length}, Settings: ${settingsObj ? "OK" : "Missing"}`
+      });
+
+      checks.push({
+        label: "QRCode / JSZip",
+        ok: Boolean(window.QRCode || window.JSZip),
+        detail: `QRCode: ${window.QRCode ? "OK" : "Fallback"}, JSZip: ${window.JSZip ? "OK" : "Missing"}`
+      });
+
+      checks.push({
+        label: "GA4 (G-YVRL90L5F5)",
+        ok: typeof window.gtag === "function",
+        detail: typeof window.gtag === "function" ? "gtag ready" : "gtag missing"
+      });
+
+      let storageOk = false;
+      try {
+        localStorage.setItem("royal_hc_test", "1");
+        localStorage.removeItem("royal_hc_test");
+        storageOk = true;
+      } catch (e) {}
+      checks.push({
+        label: "LocalStorage",
+        ok: storageOk,
+        detail: storageOk ? "Writable" : "Blocked"
+      });
+
+      const issueCount = checks.filter(c => !c.ok).length + capturedErrors.length;
+      masterDiagnosticReport = {
+        checkedAt: new Date().toLocaleTimeString(),
+        issueCount,
+        checks,
+        errors: [...capturedErrors]
+      };
+      masterCheckDoneForSession = true;
+      return masterDiagnosticReport;
     }
 
     async function runGuardedAction(actionKey, btnEl, fn) {
@@ -612,7 +664,7 @@
       }
       db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
     } catch (sdkErr) {
-      showRuntimeError("Init Error: " + (sdkErr?.message || String(sdkErr)));
+      recordError("init", sdkErr?.message || String(sdkErr));
     }
 
     function resolveCardIdFromLocation() {
@@ -1405,9 +1457,7 @@
       clearRuntimeError();
 
       const { data: settings, error: settingsErr } = await db.from("app_settings").select("*").eq("id", 1).maybeSingle();
-      if (settingsErr && canShowInternalDiagnostics()) {
-        showRuntimeError("app_settings Load Error: " + settingsErr.message);
-      }
+      if (settingsErr) recordError("app_settings", settingsErr.message);
       globalBannerSettings = {
         global_banner: (settings && settings.global_banner) || "",
         banner_active: Boolean(settings && settings.banner_active),
@@ -1433,10 +1483,8 @@
       const { data: card, error } = await db.from("cards").select("*").eq("card_id", cardId).single();
       if (error || !card) {
         applyThemeAndFont({ theme_preset: "light_rose", font_preset: "default" });
-        if (error && canShowInternalDiagnostics()) {
-          showRuntimeError("Card Load Error: " + error.message);
-        }
-        app.innerHTML = `<div class="text-center py-8 font-semibold">Card unavailable or invalid (${escapeHtmlAttr(cardId)})${renderLegalFooterNote()}</div>`;
+        if (error) recordError("card_load", error.message);
+        app.innerHTML = `<div class="text-center py-8 font-semibold">Error: Card unavailable or invalid${renderLegalFooterNote()}</div>`;
         return;
       }
 
@@ -1448,7 +1496,7 @@
       if (shouldCountMetric(card.card_id, "total_taps")) {
         card.total_taps = (card.total_taps || 0) + 1;
         db.rpc("increment_card_metric", { p_card_id: card.card_id, p_metric: "total_taps" }).then(({ error: tapErr }) => {
-          if (tapErr && canShowInternalDiagnostics()) showRuntimeError("Tap Counter Error: " + tapErr.message);
+          if (tapErr) recordError("tap_metric", tapErr.message);
         });
       }
 
@@ -1906,7 +1954,7 @@
         if (shouldCountMetric(card.card_id, "blocked_reviews")) {
           card.blocked_reviews = (card.blocked_reviews || 0) + 1;
           db.rpc("increment_card_metric", { p_card_id: card.card_id, p_metric: "blocked_reviews" }).then(({ error }) => {
-            if (error && canShowInternalDiagnostics()) showRuntimeError("Blocked Count Error: " + error.message);
+            if (error) recordError("blocked_metric", error.message);
           });
         }
 
@@ -2130,7 +2178,7 @@
         if (shouldCountMetric(card.card_id, "google_clicks")) {
           card.google_clicks = (card.google_clicks || 0) + 1;
           db.rpc("increment_card_metric", { p_card_id: card.card_id, p_metric: "google_clicks" }).then(({ error }) => {
-            if (error && canShowInternalDiagnostics()) showRuntimeError("Google Click Counter Error: " + error.message);
+            if (error) recordError("google_metric", error.message);
           });
         }
 
@@ -2160,7 +2208,7 @@
       try {
         const raw = JSON.parse(localStorage.getItem(failKey) || "{}");
         if (raw.lockedUntil && Date.now() < Number(raw.lockedUntil)) {
-          return alert("Bahut zyada galat PIN attempts. 15 min baad koshish karein.");
+          return alert("Error: Too many attempts. Try again later.");
         }
       } catch (e) {}
 
@@ -2175,6 +2223,7 @@
       });
 
       if (error || !data || !data.ok) {
+        if (error) recordError("owner_verify", error.message);
         try {
           const raw = JSON.parse(localStorage.getItem(failKey) || "{}");
           const count = (Number(raw.count) || 0) + 1;
@@ -2183,7 +2232,7 @@
             lockedUntil: count >= 5 ? Date.now() + 15 * 60 * 1000 : 0
           }));
         } catch (e) {}
-        return alert(error?.message || "Galat PIN!");
+        return alert("Error: Invalid PIN");
       }
       try { localStorage.removeItem(failKey); } catch (e) {}
       renderOwnerDashboard({ ...card, ...data }, cleanPin);
@@ -2373,7 +2422,7 @@
     function renderAdminLogin(settings, settingsErr) {
       renderGlobalStrip(globalBannerSettings, false);
       const errBanner = settingsErr
-        ? `<p class="text-[11px] text-red-700 bg-red-50 border border-red-300 rounded-xl p-2 mb-3 break-words">DB Notice: ${escapeHtmlAttr(settingsErr.message)}</p>`
+        ? `<p class="text-[11px] text-red-700 bg-red-50 border border-red-300 rounded-xl p-2 mb-3">Error: Unable to load settings</p>`
         : "";
       app.innerHTML = `
         <h2 class="text-xl font-bold text-center mb-3 brand-heading">Master Admin Panel</h2>
@@ -2388,9 +2437,12 @@
           if (!enteredPass) return alert("Password dalein!");
           const { data, error } = await db.rpc("admin_fetch_dashboard", { p_admin_pass: enteredPass });
           if (error || !data) {
-            return alert(error?.message || "Galat password!");
+            if (error) recordError("admin_login", error.message);
+            return alert("Error: Invalid credentials");
           }
           sessionAdminPass = enteredPass;
+          masterCheckDoneForSession = false;
+          await runMasterSystemCheck(data);
           dismissMobileKeyboard();
           renderAdminPanel(data);
         });
@@ -2680,7 +2732,8 @@
             refreshPreviewSelectorAndCanvas
           );
         } catch (zipErr) {
-          alert("ZIP read error: " + (zipErr?.message || String(zipErr)));
+          recordError("zip_upload", zipErr?.message || String(zipErr));
+          alert("Error: ZIP read failed");
         }
       };
 
@@ -2865,7 +2918,7 @@
             failedQrCardIds.delete(targetId);
           }
         } catch (err) {
-          showRuntimeError("Preview Render Error: " + (err?.message || String(err)));
+          recordError("preview_render", err?.message || String(err));
         }
         syncFixCardControls(safeIds, failedQrCardIds);
       }
@@ -2987,6 +3040,7 @@
       let cards = [];
       let curSettings = { ...globalBannerSettings };
       let dbErrorMsg = "";
+      let bundleForCheck = preloadedBundle;
 
       if (preloadedBundle) {
         cards = preloadedBundle.cards || [];
@@ -2995,11 +3049,16 @@
         const { data, error } = await db.rpc("admin_fetch_dashboard", { p_admin_pass: sessionAdminPass });
         if (error) {
           dbErrorMsg = error.message;
-          showRuntimeError("Admin RPC Error: " + dbErrorMsg);
+          recordError("admin_fetch", dbErrorMsg);
         } else if (data) {
+          bundleForCheck = data;
           cards = data.cards || [];
           curSettings = { ...curSettings, ...(data.settings || {}) };
         }
+      }
+
+      if (!masterCheckDoneForSession && bundleForCheck) {
+        await runMasterSystemCheck(bundleForCheck);
       }
 
       globalBannerSettings = curSettings;
@@ -3009,6 +3068,23 @@
       window.allCardsCache = cards;
       let searchQuery = "";
       let activeFilter = "all";
+
+      const diagHtml = masterDiagnosticReport ? `
+        <div class="smart-box p-2.5 rounded-xl mb-2.5 text-[10px] space-y-1">
+          <div class="flex justify-between items-center font-bold">
+            <span>System Check (${escapeHtmlAttr(masterDiagnosticReport.checkedAt)})</span>
+            <span class="accent-badge px-2 py-0.5 rounded-full">${masterDiagnosticReport.issueCount === 0 ? "ALL OK" : `${masterDiagnosticReport.issueCount} ISSUES`}</span>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            ${masterDiagnosticReport.checks.map(ch => `<span class="px-1.5 py-0.5 rounded smart-box">${ch.ok ? "✓" : "!"} ${escapeHtmlAttr(ch.label)}: ${escapeHtmlAttr(ch.detail)}</span>`).join("")}
+          </div>
+          ${masterDiagnosticReport.errors.length > 0 ? `
+            <div class="pt-1 border-t border-[var(--border-soft)] text-red-700 space-y-0.5 max-h-24 overflow-y-auto break-words">
+              ${masterDiagnosticReport.errors.map(er => `<div>• [${escapeHtmlAttr(er.time)}] <b>${escapeHtmlAttr(er.source)}</b>: ${escapeHtmlAttr(er.detail)}</div>`).join("")}
+            </div>
+          ` : ""}
+        </div>
+      ` : "";
 
       function drawAdminList() {
         const filtered = window.allCardsCache.filter(c => {
@@ -3079,6 +3155,8 @@
             <button onclick="createNewCard()" class="accent-btn text-[10px] px-2 py-1.5 rounded-lg font-bold">+ New Card</button>
           </div>
         </div>
+
+        ${diagHtml}
 
         <div class="space-y-1.5 mb-2.5 text-xs">
           <input id="adminSearchInput" placeholder="Search shop name or CARD ID..." class="w-full p-2 rounded-xl smart-box" />
