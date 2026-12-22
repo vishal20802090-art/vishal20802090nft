@@ -1171,10 +1171,6 @@
 
     function buildShopLinksList(card, t) {
       const actionButtons = [];
-      if (card.show_upi_btn && card.upi_id && /^[a-zA-Z0-9._-]{2,}@[a-zA-Z0-9.-]{2,}$/.test(card.upi_id.trim())) {
-        const upiUrl = `upi://pay?pa=${encodeURIComponent(card.upi_id.trim())}&pn=${encodeURIComponent(card.shop_name || "Shop")}&cu=INR`;
-        actionButtons.push(`<a href="${upiUrl}" class="block w-full text-center accent-btn py-2.5 rounded-xl font-bold text-sm">Pay via UPI</a>`);
-      }
       if (card.whatsapp && card.show_wa_btn !== false) {
         const cleanWa = card.whatsapp.replace(/\D/g, "").slice(-10);
         if (cleanWa.length === 10) {
@@ -2650,6 +2646,23 @@
               <div><span class="text-[10px] muted-text">QR X Pos (px)</span><input id="m_qr_x" type="number" value="280" class="w-full p-1.5 rounded smart-box text-center" /></div>
               <div><span class="text-[10px] muted-text">QR Y Pos (px)</span><input id="m_qr_y" type="number" value="220" class="w-full p-1.5 rounded smart-box text-center" /></div>
             </div>
+
+            <div class="pt-2 border-t border-[var(--border-soft)] space-y-1.5">
+              <label class="flex items-center justify-between font-bold">
+                <span>Dual QR (Card + UPI)</span>
+                <input type="checkbox" id="m_dual_qr_on" class="w-4 h-4" />
+              </label>
+              <input id="m_upi_id" placeholder="UPI ID (jaise: shop@okicici)" class="w-full p-1.5 rounded smart-box text-xs" />
+              <div class="grid grid-cols-3 gap-1.5">
+                <div><span class="text-[10px] muted-text">UPI QR Size</span><input id="m_upi_size" type="number" value="200" min="80" max="900" class="w-full p-1.5 rounded smart-box text-center" /></div>
+                <div><span class="text-[10px] muted-text">UPI X Pos</span><input id="m_upi_x" type="number" value="530" class="w-full p-1.5 rounded smart-box text-center" /></div>
+                <div><span class="text-[10px] muted-text">UPI Y Pos</span><input id="m_upi_y" type="number" value="220" class="w-full p-1.5 rounded smart-box text-center" /></div>
+              </div>
+              <label class="flex items-center justify-between text-[11px]">
+                <span>White Box behind UPI QR</span>
+                <input type="checkbox" id="m_upi_qz_on" class="w-4 h-4" />
+              </label>
+            </div>
           </div>
 
           <div class="smart-box p-2.5 rounded-xl space-y-2">
@@ -2791,6 +2804,12 @@
           qrSize: Math.max(80, parseInt(document.getElementById("m_qr_size").value, 10) || 220),
           qrX: parseInt(document.getElementById("m_qr_x").value, 10) || 0,
           qrY: parseInt(document.getElementById("m_qr_y").value, 10) || 0,
+          dualQrOn: document.getElementById("m_dual_qr_on").checked,
+          upiId: (document.getElementById("m_upi_id").value || "").trim(),
+          upiSize: Math.max(80, parseInt(document.getElementById("m_upi_size").value, 10) || 200),
+          upiX: parseInt(document.getElementById("m_upi_x").value, 10) || 0,
+          upiY: parseInt(document.getElementById("m_upi_y").value, 10) || 0,
+          upiQzOn: document.getElementById("m_upi_qz_on").checked,
           idOn: document.getElementById("m_id_on").checked,
           idX: parseInt(document.getElementById("m_id_x").value, 10) || 0,
           idY: parseInt(document.getElementById("m_id_y").value, 10) || 0,
@@ -2831,6 +2850,7 @@
         }
 
         let qrApplied = false;
+        let upiApplied = false;
 
         if (!ov.qrOff) {
           const targetUrl = `${cleanBase}/?id=${encodeURIComponent(cId)}`;
@@ -2856,6 +2876,27 @@
           } else if (trackFailedSet) {
             trackFailedSet.add(cId);
           }
+
+          if (cfg.dualQrOn && cfg.upiId && /^[a-zA-Z0-9._-]{2,}@[a-zA-Z0-9.-]{2,}$/.test(cfg.upiId)) {
+            const upiPayload = `upi://pay?pa=${encodeURIComponent(cfg.upiId)}&pn=${encodeURIComponent(cId)}&cu=INR`;
+            const upiRes = await buildQrImageDataUrl(upiPayload, cfg.upiSize);
+            if (upiRes.ok && upiRes.dataUrl) {
+              const upiImg = await loadImageElement(upiRes.dataUrl);
+              if (cfg.upiQzOn) {
+                const bx = cfg.upiX - cfg.qzPad;
+                const by = cfg.upiY - cfg.qzPad;
+                const bw = cfg.upiSize + cfg.qzPad * 2;
+                const bh = cfg.upiSize + cfg.qzPad * 2;
+                ctx.save();
+                ctx.fillStyle = "#FFFFFF";
+                drawRoundedRectPath(ctx, bx, by, bw, bh, cfg.qzRad);
+                ctx.fill();
+                ctx.restore();
+              }
+              ctx.drawImage(upiImg, cfg.upiX, cfg.upiY, cfg.upiSize, cfg.upiSize);
+              upiApplied = true;
+            }
+          }
         }
 
         if (cfg.idOn) {
@@ -2871,7 +2912,7 @@
           ctx.restore();
         }
 
-        return { qrApplied, qrOff: Boolean(ov.qrOff) };
+        return { qrApplied, upiApplied, qrOff: Boolean(ov.qrOff) };
       }
 
       function syncFixCardControls(ids, failedSet) {
@@ -2923,7 +2964,7 @@
         syncFixCardControls(safeIds, failedQrCardIds);
       }
 
-      ["m_prefix", "m_start", "m_end", "m_qz_on", "m_qz_pad", "m_qz_rad", "m_qr_size", "m_qr_x", "m_qr_y", "m_id_on", "m_id_x", "m_id_y", "m_id_fs", "m_preview_idx"]
+      ["m_prefix", "m_start", "m_end", "m_qz_on", "m_qz_pad", "m_qz_rad", "m_qr_size", "m_qr_x", "m_qr_y", "m_dual_qr_on", "m_upi_id", "m_upi_size", "m_upi_x", "m_upi_y", "m_upi_qz_on", "m_id_on", "m_id_x", "m_id_y", "m_id_fs", "m_preview_idx"]
         .forEach(id => {
           const el = document.getElementById(id);
           if (el) el.addEventListener("input", refreshPreviewSelectorAndCanvas);
@@ -3001,7 +3042,7 @@
 
           const zip = new JSZip();
           const workCanvas = document.createElement("canvas");
-          let csvRows = ["card_id,card_url,qr_status,status_initial"];
+          let csvRows = ["card_id,card_url,qr_status,upi_qr_status,status_initial"];
           const batchFailed = new Set();
 
           for (let i = 0; i < ids.length; i++) {
@@ -3013,7 +3054,8 @@
             const base64Data = dataUrl.split(",")[1];
             zip.file(`cards/${cId}.png`, base64Data, { base64: true });
             const qrFlag = rStatus.qrOff ? "qr_off" : (rStatus.qrApplied ? "ok" : "qr_not_loaded");
-            csvRows.push(`${cId},${cardUrl},${qrFlag},inactive`);
+            const upiFlag = !cfg.dualQrOn ? "off" : (rStatus.upiApplied ? "ok" : "upi_not_loaded");
+            csvRows.push(`${cId},${cardUrl},${qrFlag},${upiFlag},inactive`);
           }
 
           failedQrCardIds = batchFailed;
