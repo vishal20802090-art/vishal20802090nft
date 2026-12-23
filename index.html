@@ -353,11 +353,6 @@
         detail: String(detail || "Error")
       });
       if (capturedErrors.length > 30) capturedErrors.shift();
-      if (masterDiagnosticReport) {
-        masterDiagnosticReport.errors = [...capturedErrors];
-        masterDiagnosticReport.issueCount =
-          masterDiagnosticReport.checks.filter(c => !c.ok).length + capturedErrors.length;
-      }
     }
 
     function trackAdClickInGa4(targetUrl) {
@@ -856,35 +851,6 @@
       if (!card.reward_mode || card.reward_mode === "none") return "none";
       if (!isNotExpired(card.reward_expires_at)) return "none";
       return card.reward_mode;
-    }
-
-    function isCardLocked(card) {
-      return Boolean(card && (card.is_locked === true || card.status === "locked"));
-    }
-
-    function renderLockedDealerScreen(card) {
-      renderGlobalStrip(globalBannerSettings, false);
-      const dealerPhone = (card.whatsapp || YOUR_UPI_PHONE || "").replace(/\D/g, "").slice(-10);
-      const waHref = dealerPhone
-        ? `https://wa.me/91${dealerPhone}?text=${encodeURIComponent(`Card ${card.card_id} locked hai, kripya unlock karein.`)}`
-        : "";
-
-      app.innerHTML = `
-        <div class="text-center py-5 space-y-2.5">
-          <span class="accent-badge text-[10px] px-3 py-1 rounded-full font-bold">CARD LOCKED</span>
-          <div class="text-4xl brand-heading">🔒</div>
-          <h2 class="text-xl font-extrabold brand-heading">Contact Dealer</h2>
-          <p class="text-xs muted-text">
-            Card <b>${escapeHtmlAttr(card.card_id)}</b> abhi lock hai. Unlock hone tak na yeh open hoga aur na activate.
-          </p>
-          ${waHref ? `
-            <a href="${waHref}" target="_blank" rel="noopener noreferrer" class="block w-full accent-btn font-bold py-2.5 rounded-xl text-sm">
-              Contact Dealer on WhatsApp
-            </a>
-          ` : ""}
-          ${renderLegalFooterNote()}
-        </div>
-      `;
     }
 
     function readCardVisitState(cId) {
@@ -1520,7 +1486,6 @@
 
       applyThemeAndFont(card);
 
-      if (isCardLocked(card)) return renderLockedDealerScreen(card);
       if (card.status === "inactive") return renderActivationForm(card);
       if (card.expires_at && new Date() > new Date(card.expires_at)) return renderExpiredScreen(card);
 
@@ -3184,13 +3149,12 @@
           const offerOn = isOfferActive(c);
           const rewardModeNow = getActiveRewardMode(c);
           const rewardOn = rewardModeNow !== "none";
-          const lockedNow = isCardLocked(c);
           const safeShopName = String(c.shop_name || "").replace(/'/g, "\\'");
           return `
           <div class="smart-box p-3 rounded-xl">
             <div class="flex justify-between items-center font-bold text-sm">
               <span>${escapeHtmlAttr(c.card_id)} — ${escapeHtmlAttr(c.shop_name || "Unused")}</span>
-              <span class="rg-status-pill text-[10px] px-2 py-0.5 rounded-full font-extrabold">${lockedNow ? "LOCKED" : String(c.status || "inactive").toUpperCase()}</span>
+              <span class="rg-status-pill text-[10px] px-2 py-0.5 rounded-full font-extrabold">${String(c.status || "inactive").toUpperCase()}</span>
             </div>
 
             <div class="grid grid-cols-3 gap-1 smart-box p-2 rounded-lg mt-2 text-center">
@@ -3199,12 +3163,9 @@
               <div><span class="muted-text block text-[10px]">Blocked</span><b class="text-sm">${c.blocked_reviews || 0}</b></div>
             </div>
 
-            <div class="grid grid-cols-4 gap-1 mt-2 text-[10px] font-bold">
+            <div class="grid grid-cols-3 gap-1.5 mt-2 text-[10px] font-bold">
               <button onclick="toggleCardStatus('${c.card_id}', '${c.status}')" class="py-1.5 px-1 rounded-lg ${c.status === 'active' ? 'accent-btn' : 'smart-box'}">
-                ${c.status === 'active' ? 'ACTIVE' : 'INACTIVE'}
-              </button>
-              <button onclick="toggleCardLock('${c.card_id}', ${lockedNow})" class="py-1.5 px-1 rounded-lg ${lockedNow ? 'accent-btn' : 'smart-box'}">
-                ${lockedNow ? 'UNLOCK' : 'LOCK'}
+                Card: ${c.status === 'active' ? 'ACTIVE' : 'INACTIVE'}
               </button>
               <button onclick="quickToggleOffer('${c.card_id}', ${offerOn})" class="py-1.5 px-1 rounded-lg ${offerOn ? 'accent-btn' : 'smart-box'}">
                 Offer: ${offerOn ? 'ON' : 'OFF'}
@@ -3424,42 +3385,6 @@
             renderAdminPanel();
           });
         };
-      };
-
-      window.toggleCardLock = async (id, currentlyLocked) => {
-        await runGuardedAction(`lock_${id}`, null, async () => {
-          const nextLock = !currentlyLocked;
-          if (!confirm(`${id} ko ${nextLock ? 'LOCK' : 'UNLOCK'} karein?`)) return;
-          const res = await db.rpc("admin_update_card", {
-            p_admin_pass: sessionAdminPass,
-            p_card_id: id,
-            p_updates: { is_locked: nextLock }
-          });
-          let error = res.error;
-          if (!error && res.data && res.data.ok === false) {
-            error = { message: res.data.error || "Lock RPC failed" };
-          }
-          if (error) {
-            recordError("lock_rpc", error.message);
-            const fallback = await db.rpc("admin_update_card", {
-              p_admin_pass: sessionAdminPass,
-              p_card_id: id,
-              p_updates: { status: nextLock ? "locked" : "active" }
-            });
-            if (fallback.error || (fallback.data && fallback.data.ok === false)) {
-              recordError("lock_fallback", fallback.error?.message || fallback.data?.error || "Fallback failed");
-              alert("Kripya thodi der baad dobara koshish karein.");
-              renderAdminPanel({ cards: window.allCardsCache, settings: globalBannerSettings });
-              return;
-            }
-          }
-          window.allCardsCache = window.allCardsCache.map(item =>
-            item.card_id === id
-              ? { ...item, is_locked: nextLock, status: nextLock ? "locked" : (item.status === "locked" ? "active" : item.status) }
-              : item
-          );
-          renderAdminPanel({ cards: window.allCardsCache, settings: globalBannerSettings });
-        });
       };
 
       window.quickToggleOffer = async (id, currentlyOn) => {
