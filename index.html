@@ -3425,12 +3425,27 @@
         await runGuardedAction(`lock_${id}`, null, async () => {
           const nextLock = !currentlyLocked;
           if (!confirm(`${id} ko ${nextLock ? 'LOCK' : 'UNLOCK'} karein?`)) return;
-          const { error } = await db.rpc("admin_update_card", {
+          let { error } = await db.rpc("admin_update_card", {
             p_admin_pass: sessionAdminPass,
             p_card_id: id,
             p_updates: { is_locked: nextLock }
           });
+          if (error) {
+            recordError("lock_fallback", error.message);
+            const fallback = await db.rpc("admin_update_card", {
+              p_admin_pass: sessionAdminPass,
+              p_card_id: id,
+              p_updates: { status: nextLock ? "locked" : "active" }
+            });
+            error = fallback.error;
+          }
           if (runDbError("Toggle Lock Error", error)) return;
+          window.allCardsCache = window.allCardsCache.map(item =>
+            item.card_id === id
+              ? { ...item, is_locked: nextLock, status: nextLock ? "locked" : (item.status === "locked" ? "active" : item.status) }
+              : item
+          );
+          drawAdminList();
           renderAdminPanel();
         });
       };
