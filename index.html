@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Royal VIP Smart Tap</title>
+  <title>NFC Smart Tab</title>
   <!-- Google tag (gtag.js) -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-YVRL90L5F5"></script>
   <script>
@@ -1409,7 +1409,7 @@
         ${actionButtons.length > 0 ? `<div class="mt-4 space-y-2">${actionButtons.join("")}</div>` : ""}
 
         <div class="mt-5 pt-3 border-t border-[var(--border-soft)] flex justify-between items-center text-[10px] muted-text">
-          <span>ROYAL VIP SMART TAP • VERIFIED</span>
+          <span>NFC SMART TAB • VERIFIED</span>
           <button onclick="openOwnerStats()" class="font-semibold hover:underline">Owner Stats 🔒</button>
         </div>
         ${renderLegalFooterNote()}
@@ -1479,7 +1479,7 @@
 
       if (!cardId) {
         applyThemeAndFont({ theme_preset: "light_rose", font_preset: "default" });
-        app.innerHTML = `<div class="text-center py-8"><h2 class="text-xl font-bold brand-heading">Royal VIP Smart Tap</h2><p class="text-sm muted-text mt-2">Kripya card ko phone se tap karein ya QR scan karein.</p>${renderLegalFooterNote()}</div>`;
+        app.innerHTML = `<div class="text-center py-8"><h2 class="text-xl font-bold brand-heading">NFC Smart Tab</h2><p class="text-sm muted-text mt-2">Kripya card ko phone se tap karein ya QR scan karein.</p>${renderLegalFooterNote()}</div>`;
         return;
       }
 
@@ -1561,7 +1561,6 @@
         </div>
         <form id="activateForm" class="space-y-2.5 text-xs max-h-[68vh] overflow-y-auto pr-1">
           <div><label class="font-medium">Dukaan ka naam *</label><input required id="shop_name" placeholder="Jaise: Cafe Royal" class="w-full mt-1 p-2.5 rounded-xl smart-box" /></div>
-          <div><label class="font-medium">Tagline / Sub-text</label><input id="tagline" value="${escapeHtmlAttr(UI_TEXT.hinglish.defaultTagline)}" class="w-full mt-1 p-2.5 rounded-xl smart-box" /></div>
 
           <div class="grid grid-cols-3 gap-1.5">
             <div><label class="text-[11px] font-medium">Plan Years</label><input id="plan_y" type="number" min="0" value="1" class="w-full mt-1 p-2 rounded-xl smart-box text-center" /></div>
@@ -1569,25 +1568,13 @@
             <div><label class="text-[11px] font-medium">Plan Days</label><input id="plan_d" type="number" min="0" value="0" class="w-full mt-1 p-2 rounded-xl smart-box text-center" /></div>
           </div>
 
-          <div class="grid grid-cols-2 gap-2">
-            <div>
-              <label class="font-medium">Category</label>
-              <select id="category" class="w-full mt-1 p-2.5 rounded-xl smart-box">
-                <option value="GeneralShop" selected>General Shop</option>
-                <option value="Tailor">Tailor / Boutique</option>
-                <option value="Salon">Salon / Parlour</option>
-                <option value="Garments">Garments</option>
-                <option value="CafeRestaurant">Cafe / Restaurant</option>
-              </select>
-            </div>
-            <div>
-              <label class="font-medium">Theme Preset</label>
-              <select id="theme_preset" class="w-full mt-1 p-2.5 rounded-xl smart-box">
-                <option value="light_rose" selected>Pure Rose Gold (Default)</option>
-                <option value="dark_gold">Modern Dark</option>
-                <option value="royal_maroon">Royal Maroon</option>
-              </select>
-            </div>
+          <div>
+            <label class="font-medium">Theme Preset</label>
+            <select id="theme_preset" class="w-full mt-1 p-2.5 rounded-xl smart-box">
+              <option value="light_rose" selected>Pure Rose Gold (Default)</option>
+              <option value="dark_gold">Modern Dark</option>
+              <option value="royal_maroon">Royal Maroon</option>
+            </select>
           </div>
 
           <div><label class="font-medium">Google Review Link</label><input id="google_url" placeholder="https://g.page/r/..." class="w-full mt-1 p-2.5 rounded-xl smart-box" /></div>
@@ -1604,8 +1591,6 @@
             <label class="flex items-center justify-between"><span>Save Contact (vCard)</span><input type="checkbox" id="show_vcard_btn" checked class="w-4 h-4" /></label>
             <label class="flex items-center justify-between"><span>Open / Closed Badge</span><input type="checkbox" id="show_open_badge" class="w-4 h-4" /></label>
             <label class="flex items-center justify-between"><span>Inquiry / Appointment Form</span><input type="checkbox" id="show_inquiry_btn" class="w-4 h-4" /></label>
-            <label class="flex items-center justify-between"><span>UPI Payment Button</span><input type="checkbox" id="show_upi_btn" class="w-4 h-4" /></label>
-            <input id="upi_id" placeholder="UPI ID (jaise: shop@okicici)" class="w-full p-2 rounded-lg smart-box" />
             <label class="flex items-center justify-between"><span>Direct Google Mode</span><input type="checkbox" id="direct_google_mode" class="w-4 h-4" /></label>
           </div>
 
@@ -1669,8 +1654,8 @@
 
           const payload = {
             shop_name: document.getElementById("shop_name").value.trim(),
-            tagline: document.getElementById("tagline").value.trim() || UI_TEXT.hinglish.defaultTagline,
-            category: document.getElementById("category").value,
+            tagline: UI_TEXT.hinglish.defaultTagline,
+            category: "GeneralShop",
             theme_preset: document.getElementById("theme_preset").value || "light_rose",
             font_preset: "default",
             logo_url: null,
@@ -1684,8 +1669,8 @@
             show_open_badge: document.getElementById("show_open_badge").checked,
             is_shop_open: true,
             show_inquiry_btn: document.getElementById("show_inquiry_btn").checked,
-            show_upi_btn: document.getElementById("show_upi_btn").checked,
-            upi_id: document.getElementById("upi_id").value.trim() || null,
+            show_upi_btn: false,
+            upi_id: null,
             direct_google_mode: document.getElementById("direct_google_mode").checked,
             show_offer: document.getElementById("show_offer").checked,
             offer_text: document.getElementById("offer_text").value.trim() || null,
@@ -1769,7 +1754,7 @@
         ${actionButtons.length > 0 ? `<div class="mt-4 space-y-2" id="socialBox">${actionButtons.join("")}</div>` : ""}
 
         <div class="mt-5 pt-3 border-t border-[var(--border-soft)] flex justify-between items-center text-[10px] muted-text">
-          <span>ROYAL VIP SMART TAP</span>
+          <span>NFC SMART TAB</span>
           <button onclick="openOwnerStats()" class="font-semibold hover:underline">Owner Stats 🔒</button>
         </div>
         ${renderLegalFooterNote()}
@@ -1874,7 +1859,7 @@
         ${(activeRewardMode !== "none" || savedLockedPrize) ? `<div id="rewardGameArea" class="mt-3"></div>` : ""}
 
         <div class="mt-5 pt-3 border-t border-[var(--border-soft)] flex justify-between items-center text-[10px] muted-text">
-          <span>ROYAL VIP SMART TAP</span>
+          <span>NFC SMART TAB</span>
           <button onclick="openOwnerStats()" class="font-semibold hover:underline">Owner Stats 🔒</button>
         </div>
         ${renderLegalFooterNote()}
@@ -1951,7 +1936,7 @@
         ${actionButtons.length > 0 ? `<div class="mt-4 space-y-2">${actionButtons.join("")}</div>` : ""}
 
         <div class="mt-5 pt-3 border-t border-[var(--border-soft)] flex justify-between items-center text-[10px] muted-text">
-          <span>ROYAL VIP SMART TAP • 24H LOCKED</span>
+          <span>NFC SMART TAB • 24H LOCKED</span>
           <button onclick="openOwnerStats()" class="font-semibold hover:underline">Owner Stats 🔒</button>
         </div>
         ${renderLegalFooterNote()}
@@ -2031,7 +2016,7 @@
         ${actionButtons.length > 0 ? `<div class="mt-4 space-y-2">${actionButtons.join("")}</div>` : ""}
 
         <div class="mt-5 pt-3 border-t border-[var(--border-soft)] flex justify-between items-center text-[10px] muted-text">
-          <span>ROYAL VIP SMART TAP • VERIFIED</span>
+          <span>NFC SMART TAB • VERIFIED</span>
           <button onclick="openOwnerStats()" class="font-semibold hover:underline">Owner Stats 🔒</button>
         </div>
         ${renderLegalFooterNote()}
@@ -2133,7 +2118,7 @@
         ${actionButtons.length > 0 ? `<div class="mt-4 space-y-2" id="socialBox">${actionButtons.join("")}</div>` : ""}
 
         <div class="mt-5 pt-3 border-t border-[var(--border-soft)] flex justify-between items-center text-[10px] muted-text">
-          <span>ROYAL VIP SMART TAP</span>
+          <span>NFC SMART TAB</span>
           <button onclick="openOwnerStats()" class="font-semibold hover:underline">Owner Stats 🔒</button>
         </div>
         ${renderLegalFooterNote()}
@@ -3104,7 +3089,7 @@
           const blob = await zip.generateAsync({ type: "blob" });
           const a = document.createElement("a");
           a.href = URL.createObjectURL(blob);
-          a.download = `SmartTap_${ids[0]}_to_${ids[ids.length - 1]}.zip`;
+          a.download = `SmartTab_${ids[0]}_to_${ids[ids.length - 1]}.zip`;
           a.click();
 
           statusEl.textContent = batchFailed.size > 0
