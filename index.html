@@ -853,6 +853,13 @@
       return card.reward_mode;
     }
 
+    function isCardAlreadyConfigured(card) {
+      return Boolean(
+        (card && card.shop_name && String(card.shop_name).trim()) ||
+        (card && card.activated_at)
+      );
+    }
+
     function readCardVisitState(cId) {
       const key = `royal_visit_state_${cId}`;
       try {
@@ -1486,7 +1493,13 @@
 
       applyThemeAndFont(card);
 
-      if (card.status === "inactive") return renderActivationForm(card);
+      const alreadyConfigured = isCardAlreadyConfigured(card);
+      if (card.status === "inactive") {
+        return renderContactDealerScreen(card, alreadyConfigured);
+      }
+      if (!alreadyConfigured) {
+        return renderActivationForm(card);
+      }
       if (card.expires_at && new Date() > new Date(card.expires_at)) return renderExpiredScreen(card);
 
       if (shouldCountMetric(card.card_id, "total_taps")) {
@@ -2398,6 +2411,31 @@
           renderOwnerDashboard({ ...card, ...updates, ...(data || {}) }, verifiedPin);
         });
       };
+    }
+
+    function renderContactDealerScreen(card, wasPreviouslyActive = false) {
+      renderGlobalStrip(globalBannerSettings, false);
+      const waMsg = wasPreviouslyActive
+        ? `Hello, mera Smart Card ${card.card_id}${card.shop_name ? ` (${card.shop_name})` : ""} abhi inactive hai. Kripya ise re-activate kar dein.`
+        : `Hello, mujhe Smart Card ${card.card_id} activate karwana hai.`;
+
+      app.innerHTML = `
+        <div class="text-center py-4">
+          <div class="text-4xl mb-2 brand-heading">🔒</div>
+          <span class="accent-badge text-[10px] px-3 py-1 rounded-full font-bold">CARD: ${escapeHtmlAttr(card.card_id)}</span>
+          <h2 class="text-xl font-bold mt-2 brand-heading">Contact Dealer</h2>
+          ${wasPreviouslyActive && card.shop_name ? `<p class="text-xs font-semibold mt-1">${escapeHtmlAttr(card.shop_name)}</p>` : ""}
+          <p class="text-sm muted-text mt-2">
+            ${wasPreviouslyActive
+              ? "Yeh card abhi dealer/admin dwara inactive kiya gaya hai. Dobara chalu karwane ke liye dealer se sampark karein."
+              : "Yeh Smart Card abhi activate nahi hua hai. Activation ke liye dealer se sampark karein."}
+          </p>
+          <a href="https://wa.me/91${YOUR_UPI_PHONE}?text=${encodeURIComponent(waMsg)}" target="_blank" rel="noopener noreferrer" class="block w-full accent-btn font-bold py-3 rounded-xl mt-4 text-sm text-center">
+            💬 Contact Dealer on WhatsApp
+          </a>
+          ${renderLegalFooterNote()}
+        </div>
+      `;
     }
 
     function renderExpiredScreen(card) {
