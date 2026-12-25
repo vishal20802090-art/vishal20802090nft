@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>NFC Smart Tab</title>
+  <title>Royal VIP Smart Tap</title>
   <!-- Google tag (gtag.js) -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-YVRL90L5F5"></script>
   <script>
@@ -576,27 +576,6 @@
         .replace(/>/g, "&gt;");
     }
 
-    window.copyUpiIdValue = async (upiVal) => {
-      const clean = String(upiVal || "").trim();
-      if (!clean) return;
-      try {
-        await navigator.clipboard.writeText(clean);
-        alert(`UPI ID copy ho gaya: ${clean}`);
-      } catch (e) {
-        prompt("UPI ID copy karein:", clean);
-      }
-    };
-
-    window.playDemoVoiceAlert = (shopName) => {
-      if (!("speechSynthesis" in window)) {
-        return alert("Is browser mein voice alert support nahi hai.");
-      }
-      window.speechSynthesis.cancel();
-      const msg = new SpeechSynthesisUtterance(`${shopName || "Dukaan"} par demo voice alert test safal raha.`);
-      msg.lang = "hi-IN";
-      window.speechSynthesis.speak(msg);
-    };
-
     function buildTopAdHtml(cfg) {
       const text = (cfg && cfg.global_banner || "").trim();
       const adType = (cfg && cfg.ad_type) || "text";
@@ -872,13 +851,6 @@
       if (!card.reward_mode || card.reward_mode === "none") return "none";
       if (!isNotExpired(card.reward_expires_at)) return "none";
       return card.reward_mode;
-    }
-
-    function isCardAlreadyConfigured(card) {
-      return Boolean(
-        (card && card.shop_name && String(card.shop_name).trim()) ||
-        (card && card.activated_at)
-      );
     }
 
     function readCardVisitState(cId) {
@@ -1199,25 +1171,15 @@
 
     function buildShopLinksList(card, t) {
       const actionButtons = [];
+      if (card.show_upi_btn && card.upi_id && /^[a-zA-Z0-9._-]{2,}@[a-zA-Z0-9.-]{2,}$/.test(card.upi_id.trim())) {
+        const upiUrl = `upi://pay?pa=${encodeURIComponent(card.upi_id.trim())}&pn=${encodeURIComponent(card.shop_name || "Shop")}&cu=INR`;
+        actionButtons.push(`<a href="${upiUrl}" class="block w-full text-center accent-btn py-2.5 rounded-xl font-bold text-sm">Pay via UPI</a>`);
+      }
       if (card.whatsapp && card.show_wa_btn !== false) {
         const cleanWa = card.whatsapp.replace(/\D/g, "").slice(-10);
         if (cleanWa.length === 10) {
           actionButtons.push(`<a href="https://wa.me/91${cleanWa}?text=Hello%20${encodeURIComponent(card.shop_name || "")}" target="_blank" rel="noopener noreferrer" class="block w-full text-center accent-btn py-2.5 rounded-xl font-semibold text-sm">💬 ${t.waBtn}</a>`);
         }
-      }
-      if (card.show_upi_btn) {
-        const rawUpi = String(card.upi_id || "").trim();
-        const upiTarget = rawUpi || `${YOUR_UPI_PHONE}@upi`;
-        const upiHref = `upi://pay?pa=${encodeURIComponent(upiTarget)}&pn=${encodeURIComponent(card.shop_name || "NFC Smart Tab")}&cu=INR`;
-        actionButtons.push(`
-          <div class="smart-box p-2.5 rounded-xl space-y-1.5">
-            <div class="flex gap-1.5">
-              <a href="${escapeHtmlAttr(upiHref)}" class="flex-1 text-center accent-btn py-2.5 rounded-xl font-semibold text-sm">💳 Pay via UPI</a>
-              <button type="button" onclick="copyUpiIdValue('${escapeHtmlAttr(upiTarget)}')" class="smart-box px-3 py-2.5 rounded-xl font-bold text-xs shrink-0">Copy UPI</button>
-            </div>
-            <p class="text-[10px] muted-text text-center">App open na ho to UPI ID copy karke pay karein (live status/webhook nahi).</p>
-          </div>
-        `);
       }
       if (card.smart_links) {
         card.smart_links.split("\n").forEach(line => {
@@ -1444,7 +1406,7 @@
         ${actionButtons.length > 0 ? `<div class="mt-4 space-y-2">${actionButtons.join("")}</div>` : ""}
 
         <div class="mt-5 pt-3 border-t border-[var(--border-soft)] flex justify-between items-center text-[10px] muted-text">
-          <span>NFC SMART TAB • VERIFIED</span>
+          <span>ROYAL VIP SMART TAP • VERIFIED</span>
           <button onclick="openOwnerStats()" class="font-semibold hover:underline">Owner Stats 🔒</button>
         </div>
         ${renderLegalFooterNote()}
@@ -1514,7 +1476,7 @@
 
       if (!cardId) {
         applyThemeAndFont({ theme_preset: "light_rose", font_preset: "default" });
-        app.innerHTML = `<div class="text-center py-8"><h2 class="text-xl font-bold brand-heading">NFC Smart Tab</h2><p class="text-sm muted-text mt-2">Kripya card ko phone se tap karein ya QR scan karein.</p>${renderLegalFooterNote()}</div>`;
+        app.innerHTML = `<div class="text-center py-8"><h2 class="text-xl font-bold brand-heading">Royal VIP Smart Tap</h2><p class="text-sm muted-text mt-2">Kripya card ko phone se tap karein ya QR scan karein.</p>${renderLegalFooterNote()}</div>`;
         return;
       }
 
@@ -1528,13 +1490,7 @@
 
       applyThemeAndFont(card);
 
-      const alreadyConfigured = isCardAlreadyConfigured(card);
-      if (card.status === "inactive") {
-        return renderContactDealerScreen(card, alreadyConfigured);
-      }
-      if (!alreadyConfigured) {
-        return renderActivationForm(card);
-      }
+      if (card.status === "inactive") return renderActivationForm(card);
       if (card.expires_at && new Date() > new Date(card.expires_at)) return renderExpiredScreen(card);
 
       if (shouldCountMetric(card.card_id, "total_taps")) {
@@ -1596,6 +1552,7 @@
         </div>
         <form id="activateForm" class="space-y-2.5 text-xs max-h-[68vh] overflow-y-auto pr-1">
           <div><label class="font-medium">Dukaan ka naam *</label><input required id="shop_name" placeholder="Jaise: Cafe Royal" class="w-full mt-1 p-2.5 rounded-xl smart-box" /></div>
+          <div><label class="font-medium">Tagline / Sub-text</label><input id="tagline" value="${escapeHtmlAttr(UI_TEXT.hinglish.defaultTagline)}" class="w-full mt-1 p-2.5 rounded-xl smart-box" /></div>
 
           <div class="grid grid-cols-3 gap-1.5">
             <div><label class="text-[11px] font-medium">Plan Years</label><input id="plan_y" type="number" min="0" value="1" class="w-full mt-1 p-2 rounded-xl smart-box text-center" /></div>
@@ -1603,13 +1560,25 @@
             <div><label class="text-[11px] font-medium">Plan Days</label><input id="plan_d" type="number" min="0" value="0" class="w-full mt-1 p-2 rounded-xl smart-box text-center" /></div>
           </div>
 
-          <div>
-            <label class="font-medium">Theme Preset</label>
-            <select id="theme_preset" class="w-full mt-1 p-2.5 rounded-xl smart-box">
-              <option value="light_rose" selected>Pure Rose Gold (Default)</option>
-              <option value="dark_gold">Modern Dark</option>
-              <option value="royal_maroon">Royal Maroon</option>
-            </select>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="font-medium">Category</label>
+              <select id="category" class="w-full mt-1 p-2.5 rounded-xl smart-box">
+                <option value="GeneralShop" selected>General Shop</option>
+                <option value="Tailor">Tailor / Boutique</option>
+                <option value="Salon">Salon / Parlour</option>
+                <option value="Garments">Garments</option>
+                <option value="CafeRestaurant">Cafe / Restaurant</option>
+              </select>
+            </div>
+            <div>
+              <label class="font-medium">Theme Preset</label>
+              <select id="theme_preset" class="w-full mt-1 p-2.5 rounded-xl smart-box">
+                <option value="light_rose" selected>Pure Rose Gold (Default)</option>
+                <option value="dark_gold">Modern Dark</option>
+                <option value="royal_maroon">Royal Maroon</option>
+              </select>
+            </div>
           </div>
 
           <div><label class="font-medium">Google Review Link</label><input id="google_url" placeholder="https://g.page/r/..." class="w-full mt-1 p-2.5 rounded-xl smart-box" /></div>
@@ -1626,6 +1595,8 @@
             <label class="flex items-center justify-between"><span>Save Contact (vCard)</span><input type="checkbox" id="show_vcard_btn" checked class="w-4 h-4" /></label>
             <label class="flex items-center justify-between"><span>Open / Closed Badge</span><input type="checkbox" id="show_open_badge" class="w-4 h-4" /></label>
             <label class="flex items-center justify-between"><span>Inquiry / Appointment Form</span><input type="checkbox" id="show_inquiry_btn" class="w-4 h-4" /></label>
+            <label class="flex items-center justify-between"><span>UPI Payment Button</span><input type="checkbox" id="show_upi_btn" class="w-4 h-4" /></label>
+            <input id="upi_id" placeholder="UPI ID (jaise: shop@okicici)" class="w-full p-2 rounded-lg smart-box" />
             <label class="flex items-center justify-between"><span>Direct Google Mode</span><input type="checkbox" id="direct_google_mode" class="w-4 h-4" /></label>
           </div>
 
@@ -1689,8 +1660,8 @@
 
           const payload = {
             shop_name: document.getElementById("shop_name").value.trim(),
-            tagline: UI_TEXT.hinglish.defaultTagline,
-            category: "GeneralShop",
+            tagline: document.getElementById("tagline").value.trim() || UI_TEXT.hinglish.defaultTagline,
+            category: document.getElementById("category").value,
             theme_preset: document.getElementById("theme_preset").value || "light_rose",
             font_preset: "default",
             logo_url: null,
@@ -1704,8 +1675,8 @@
             show_open_badge: document.getElementById("show_open_badge").checked,
             is_shop_open: true,
             show_inquiry_btn: document.getElementById("show_inquiry_btn").checked,
-            show_upi_btn: false,
-            upi_id: null,
+            show_upi_btn: document.getElementById("show_upi_btn").checked,
+            upi_id: document.getElementById("upi_id").value.trim() || null,
             direct_google_mode: document.getElementById("direct_google_mode").checked,
             show_offer: document.getElementById("show_offer").checked,
             offer_text: document.getElementById("offer_text").value.trim() || null,
@@ -1789,7 +1760,7 @@
         ${actionButtons.length > 0 ? `<div class="mt-4 space-y-2" id="socialBox">${actionButtons.join("")}</div>` : ""}
 
         <div class="mt-5 pt-3 border-t border-[var(--border-soft)] flex justify-between items-center text-[10px] muted-text">
-          <span>NFC SMART TAB</span>
+          <span>ROYAL VIP SMART TAP</span>
           <button onclick="openOwnerStats()" class="font-semibold hover:underline">Owner Stats 🔒</button>
         </div>
         ${renderLegalFooterNote()}
@@ -1894,7 +1865,7 @@
         ${(activeRewardMode !== "none" || savedLockedPrize) ? `<div id="rewardGameArea" class="mt-3"></div>` : ""}
 
         <div class="mt-5 pt-3 border-t border-[var(--border-soft)] flex justify-between items-center text-[10px] muted-text">
-          <span>NFC SMART TAB</span>
+          <span>ROYAL VIP SMART TAP</span>
           <button onclick="openOwnerStats()" class="font-semibold hover:underline">Owner Stats 🔒</button>
         </div>
         ${renderLegalFooterNote()}
@@ -1971,7 +1942,7 @@
         ${actionButtons.length > 0 ? `<div class="mt-4 space-y-2">${actionButtons.join("")}</div>` : ""}
 
         <div class="mt-5 pt-3 border-t border-[var(--border-soft)] flex justify-between items-center text-[10px] muted-text">
-          <span>NFC SMART TAB • 24H LOCKED</span>
+          <span>ROYAL VIP SMART TAP • 24H LOCKED</span>
           <button onclick="openOwnerStats()" class="font-semibold hover:underline">Owner Stats 🔒</button>
         </div>
         ${renderLegalFooterNote()}
@@ -2051,7 +2022,7 @@
         ${actionButtons.length > 0 ? `<div class="mt-4 space-y-2">${actionButtons.join("")}</div>` : ""}
 
         <div class="mt-5 pt-3 border-t border-[var(--border-soft)] flex justify-between items-center text-[10px] muted-text">
-          <span>NFC SMART TAB • VERIFIED</span>
+          <span>ROYAL VIP SMART TAP • VERIFIED</span>
           <button onclick="openOwnerStats()" class="font-semibold hover:underline">Owner Stats 🔒</button>
         </div>
         ${renderLegalFooterNote()}
@@ -2153,7 +2124,7 @@
         ${actionButtons.length > 0 ? `<div class="mt-4 space-y-2" id="socialBox">${actionButtons.join("")}</div>` : ""}
 
         <div class="mt-5 pt-3 border-t border-[var(--border-soft)] flex justify-between items-center text-[10px] muted-text">
-          <span>NFC SMART TAB</span>
+          <span>ROYAL VIP SMART TAP</span>
           <button onclick="openOwnerStats()" class="font-semibold hover:underline">Owner Stats 🔒</button>
         </div>
         ${renderLegalFooterNote()}
@@ -2305,10 +2276,6 @@
             </button>
           ` : ""}
 
-          <button type="button" onclick="playDemoVoiceAlert('${escapeHtmlAttr(card.shop_name || "Shop")}')" class="w-full smart-box py-2 rounded-xl font-bold">
-            🔊 Demo Voice Alert (Browser Test)
-          </button>
-
           ${(card.owner_can_toggle_offer && masterOfferAllowed) ? `
             <button onclick="ownerToggleOffer()" class="w-full py-2.5 rounded-xl font-bold ${offerActive ? 'accent-btn' : 'smart-box'}">
               Offer / Deal: ${offerActive ? 'ON (Tap to Turn OFF)' : 'OFF (Tap to Turn ON)'}
@@ -2435,31 +2402,6 @@
           renderOwnerDashboard({ ...card, ...updates, ...(data || {}) }, verifiedPin);
         });
       };
-    }
-
-    function renderContactDealerScreen(card, wasPreviouslyActive = false) {
-      renderGlobalStrip(globalBannerSettings, false);
-      const waMsg = wasPreviouslyActive
-        ? `Hello, mera Smart Card ${card.card_id}${card.shop_name ? ` (${card.shop_name})` : ""} abhi inactive hai. Kripya ise re-activate kar dein.`
-        : `Hello, mujhe Smart Card ${card.card_id} activate karwana hai.`;
-
-      app.innerHTML = `
-        <div class="text-center py-4">
-          <div class="text-4xl mb-2 brand-heading">🔒</div>
-          <span class="accent-badge text-[10px] px-3 py-1 rounded-full font-bold">CARD: ${escapeHtmlAttr(card.card_id)}</span>
-          <h2 class="text-xl font-bold mt-2 brand-heading">Contact Dealer</h2>
-          ${wasPreviouslyActive && card.shop_name ? `<p class="text-xs font-semibold mt-1">${escapeHtmlAttr(card.shop_name)}</p>` : ""}
-          <p class="text-sm muted-text mt-2">
-            ${wasPreviouslyActive
-              ? "Yeh card abhi dealer/admin dwara inactive kiya gaya hai. Dobara chalu karwane ke liye dealer se sampark karein."
-              : "Yeh Smart Card abhi activate nahi hua hai. Activation ke liye dealer se sampark karein."}
-          </p>
-          <a href="https://wa.me/91${YOUR_UPI_PHONE}?text=${encodeURIComponent(waMsg)}" target="_blank" rel="noopener noreferrer" class="block w-full accent-btn font-bold py-3 rounded-xl mt-4 text-sm text-center">
-            💬 Contact Dealer on WhatsApp
-          </a>
-          ${renderLegalFooterNote()}
-        </div>
-      `;
     }
 
     function renderExpiredScreen(card) {
@@ -2708,23 +2650,6 @@
               <div><span class="text-[10px] muted-text">QR X Pos (px)</span><input id="m_qr_x" type="number" value="280" class="w-full p-1.5 rounded smart-box text-center" /></div>
               <div><span class="text-[10px] muted-text">QR Y Pos (px)</span><input id="m_qr_y" type="number" value="220" class="w-full p-1.5 rounded smart-box text-center" /></div>
             </div>
-
-            <div class="pt-2 border-t border-[var(--border-soft)] space-y-1.5">
-              <label class="flex items-center justify-between font-bold">
-                <span>Dual QR (Card + UPI)</span>
-                <input type="checkbox" id="m_dual_qr_on" class="w-4 h-4" />
-              </label>
-              <input id="m_upi_id" placeholder="UPI ID (jaise: shop@okicici)" class="w-full p-1.5 rounded smart-box text-xs" />
-              <div class="grid grid-cols-3 gap-1.5">
-                <div><span class="text-[10px] muted-text">UPI QR Size</span><input id="m_upi_size" type="number" value="200" min="80" max="900" class="w-full p-1.5 rounded smart-box text-center" /></div>
-                <div><span class="text-[10px] muted-text">UPI X Pos</span><input id="m_upi_x" type="number" value="530" class="w-full p-1.5 rounded smart-box text-center" /></div>
-                <div><span class="text-[10px] muted-text">UPI Y Pos</span><input id="m_upi_y" type="number" value="220" class="w-full p-1.5 rounded smart-box text-center" /></div>
-              </div>
-              <label class="flex items-center justify-between text-[11px]">
-                <span>White Box behind UPI QR</span>
-                <input type="checkbox" id="m_upi_qz_on" class="w-4 h-4" />
-              </label>
-            </div>
           </div>
 
           <div class="smart-box p-2.5 rounded-xl space-y-2">
@@ -2866,12 +2791,6 @@
           qrSize: Math.max(80, parseInt(document.getElementById("m_qr_size").value, 10) || 220),
           qrX: parseInt(document.getElementById("m_qr_x").value, 10) || 0,
           qrY: parseInt(document.getElementById("m_qr_y").value, 10) || 0,
-          dualQrOn: document.getElementById("m_dual_qr_on").checked,
-          upiId: (document.getElementById("m_upi_id").value || "").trim(),
-          upiSize: Math.max(80, parseInt(document.getElementById("m_upi_size").value, 10) || 200),
-          upiX: parseInt(document.getElementById("m_upi_x").value, 10) || 0,
-          upiY: parseInt(document.getElementById("m_upi_y").value, 10) || 0,
-          upiQzOn: document.getElementById("m_upi_qz_on").checked,
           idOn: document.getElementById("m_id_on").checked,
           idX: parseInt(document.getElementById("m_id_x").value, 10) || 0,
           idY: parseInt(document.getElementById("m_id_y").value, 10) || 0,
@@ -2912,7 +2831,6 @@
         }
 
         let qrApplied = false;
-        let upiApplied = false;
 
         if (!ov.qrOff) {
           const targetUrl = `${cleanBase}/?id=${encodeURIComponent(cId)}`;
@@ -2938,27 +2856,6 @@
           } else if (trackFailedSet) {
             trackFailedSet.add(cId);
           }
-
-          if (cfg.dualQrOn && cfg.upiId && /^[a-zA-Z0-9._-]{2,}@[a-zA-Z0-9.-]{2,}$/.test(cfg.upiId)) {
-            const upiPayload = `upi://pay?pa=${encodeURIComponent(cfg.upiId)}&pn=${encodeURIComponent(cId)}&cu=INR`;
-            const upiRes = await buildQrImageDataUrl(upiPayload, cfg.upiSize);
-            if (upiRes.ok && upiRes.dataUrl) {
-              const upiImg = await loadImageElement(upiRes.dataUrl);
-              if (cfg.upiQzOn) {
-                const bx = cfg.upiX - cfg.qzPad;
-                const by = cfg.upiY - cfg.qzPad;
-                const bw = cfg.upiSize + cfg.qzPad * 2;
-                const bh = cfg.upiSize + cfg.qzPad * 2;
-                ctx.save();
-                ctx.fillStyle = "#FFFFFF";
-                drawRoundedRectPath(ctx, bx, by, bw, bh, cfg.qzRad);
-                ctx.fill();
-                ctx.restore();
-              }
-              ctx.drawImage(upiImg, cfg.upiX, cfg.upiY, cfg.upiSize, cfg.upiSize);
-              upiApplied = true;
-            }
-          }
         }
 
         if (cfg.idOn) {
@@ -2974,7 +2871,7 @@
           ctx.restore();
         }
 
-        return { qrApplied, upiApplied, qrOff: Boolean(ov.qrOff) };
+        return { qrApplied, qrOff: Boolean(ov.qrOff) };
       }
 
       function syncFixCardControls(ids, failedSet) {
@@ -3026,7 +2923,7 @@
         syncFixCardControls(safeIds, failedQrCardIds);
       }
 
-      ["m_prefix", "m_start", "m_end", "m_qz_on", "m_qz_pad", "m_qz_rad", "m_qr_size", "m_qr_x", "m_qr_y", "m_dual_qr_on", "m_upi_id", "m_upi_size", "m_upi_x", "m_upi_y", "m_upi_qz_on", "m_id_on", "m_id_x", "m_id_y", "m_id_fs", "m_preview_idx"]
+      ["m_prefix", "m_start", "m_end", "m_qz_on", "m_qz_pad", "m_qz_rad", "m_qr_size", "m_qr_x", "m_qr_y", "m_id_on", "m_id_x", "m_id_y", "m_id_fs", "m_preview_idx"]
         .forEach(id => {
           const el = document.getElementById(id);
           if (el) el.addEventListener("input", refreshPreviewSelectorAndCanvas);
@@ -3104,7 +3001,7 @@
 
           const zip = new JSZip();
           const workCanvas = document.createElement("canvas");
-          let csvRows = ["card_id,card_url,qr_status,upi_qr_status,status_initial"];
+          let csvRows = ["card_id,card_url,qr_status,status_initial"];
           const batchFailed = new Set();
 
           for (let i = 0; i < ids.length; i++) {
@@ -3116,8 +3013,7 @@
             const base64Data = dataUrl.split(",")[1];
             zip.file(`cards/${cId}.png`, base64Data, { base64: true });
             const qrFlag = rStatus.qrOff ? "qr_off" : (rStatus.qrApplied ? "ok" : "qr_not_loaded");
-            const upiFlag = !cfg.dualQrOn ? "off" : (rStatus.upiApplied ? "ok" : "upi_not_loaded");
-            csvRows.push(`${cId},${cardUrl},${qrFlag},${upiFlag},inactive`);
+            csvRows.push(`${cId},${cardUrl},${qrFlag},inactive`);
           }
 
           failedQrCardIds = batchFailed;
@@ -3128,7 +3024,7 @@
           const blob = await zip.generateAsync({ type: "blob" });
           const a = document.createElement("a");
           a.href = URL.createObjectURL(blob);
-          a.download = `SmartTab_${ids[0]}_to_${ids[ids.length - 1]}.zip`;
+          a.download = `SmartTap_${ids[0]}_to_${ids[ids.length - 1]}.zip`;
           a.click();
 
           statusEl.textContent = batchFailed.size > 0
