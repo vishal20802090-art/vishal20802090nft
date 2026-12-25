@@ -576,6 +576,27 @@
         .replace(/>/g, "&gt;");
     }
 
+    window.copyUpiIdValue = async (upiVal) => {
+      const clean = String(upiVal || "").trim();
+      if (!clean) return;
+      try {
+        await navigator.clipboard.writeText(clean);
+        alert(`UPI ID copy ho gaya: ${clean}`);
+      } catch (e) {
+        prompt("UPI ID copy karein:", clean);
+      }
+    };
+
+    window.playDemoVoiceAlert = (shopName) => {
+      if (!("speechSynthesis" in window)) {
+        return alert("Is browser mein voice alert support nahi hai.");
+      }
+      window.speechSynthesis.cancel();
+      const msg = new SpeechSynthesisUtterance(`${shopName || "Dukaan"} par demo voice alert test safal raha.`);
+      msg.lang = "hi-IN";
+      window.speechSynthesis.speak(msg);
+    };
+
     function buildTopAdHtml(cfg) {
       const text = (cfg && cfg.global_banner || "").trim();
       const adType = (cfg && cfg.ad_type) || "text";
@@ -1183,6 +1204,20 @@
         if (cleanWa.length === 10) {
           actionButtons.push(`<a href="https://wa.me/91${cleanWa}?text=Hello%20${encodeURIComponent(card.shop_name || "")}" target="_blank" rel="noopener noreferrer" class="block w-full text-center accent-btn py-2.5 rounded-xl font-semibold text-sm">💬 ${t.waBtn}</a>`);
         }
+      }
+      if (card.show_upi_btn) {
+        const rawUpi = String(card.upi_id || "").trim();
+        const upiTarget = rawUpi || `${YOUR_UPI_PHONE}@upi`;
+        const upiHref = `upi://pay?pa=${encodeURIComponent(upiTarget)}&pn=${encodeURIComponent(card.shop_name || "NFC Smart Tab")}&cu=INR`;
+        actionButtons.push(`
+          <div class="smart-box p-2.5 rounded-xl space-y-1.5">
+            <div class="flex gap-1.5">
+              <a href="${escapeHtmlAttr(upiHref)}" class="flex-1 text-center accent-btn py-2.5 rounded-xl font-semibold text-sm">💳 Pay via UPI</a>
+              <button type="button" onclick="copyUpiIdValue('${escapeHtmlAttr(upiTarget)}')" class="smart-box px-3 py-2.5 rounded-xl font-bold text-xs shrink-0">Copy UPI</button>
+            </div>
+            <p class="text-[10px] muted-text text-center">App open na ho to UPI ID copy karke pay karein (live status/webhook nahi).</p>
+          </div>
+        `);
       }
       if (card.smart_links) {
         card.smart_links.split("\n").forEach(line => {
@@ -2269,6 +2304,10 @@
               ${card.is_shop_open !== false ? 'Shop is OPEN (Tap to Close)' : 'Shop is CLOSED (Tap to Open)'}
             </button>
           ` : ""}
+
+          <button type="button" onclick="playDemoVoiceAlert('${escapeHtmlAttr(card.shop_name || "Shop")}')" class="w-full smart-box py-2 rounded-xl font-bold">
+            🔊 Demo Voice Alert (Browser Test)
+          </button>
 
           ${(card.owner_can_toggle_offer && masterOfferAllowed) ? `
             <button onclick="ownerToggleOffer()" class="w-full py-2.5 rounded-xl font-bold ${offerActive ? 'accent-btn' : 'smart-box'}">
